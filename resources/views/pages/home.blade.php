@@ -4,6 +4,7 @@
 <div class="raksa-container space-y-5">
     <x-raksa.page-intro eyebrow="Pemantauan geologi Indonesia" title="Pantau. Pahami. Lindungi." description="Peta dan informasi kesiapsiagaan untuk memahami kondisi bahaya geologi di sekitar Anda." icon="map" />
     @include('components.raksa.home-location')
+    @include('components.raksa.home-summary')
     <div class="raksa-dashboard-grid">
         @include('components.raksa.home-map')
         <aside class="raksa-inspector-panel" aria-label="Rapor dan informasi kebencanaan">
