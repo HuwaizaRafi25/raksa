@@ -7,7 +7,12 @@
     <div class="raksa-dashboard-grid">
         @include('components.raksa.home-map')
         <aside class="raksa-inspector-panel" aria-label="Rapor dan informasi kebencanaan">
-            @include('components.raksa.home-citizen')
+            <div x-data x-show="$store.raksa.mode === 'warga'">
+                @include('components.raksa.home-citizen')
+            </div>
+            <div x-data x-cloak x-show="$store.raksa.mode === 'pakar'">
+                @include('components.raksa.home-expert')
+            </div>
         </aside>
     </div>
     <section class="raksa-card" aria-labelledby="preparedness-title">
