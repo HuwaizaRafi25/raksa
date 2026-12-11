@@ -1,3 +1,13 @@
+/* ==========================================================================
+   RAKSA — DESIGN SYSTEM & FONDASI CSS GLOBAL
+   Platform Pemantauan, Analisis Pendukung & Kesiapsiagaan Bencana Geologi
+   Konsep : Geospatial Disaster Intelligence & Situational Awareness
+   Stack  : Laravel 13 Blade + Tailwind CSS v4 (CSS-first Configuration)
+   ========================================================================== */
+
+/* ==========================================================================
+   SECTION 1: IMPORT TAILWIND CSS v4 & KONFIGURASI SUMBER TEMPLATE
+   ========================================================================== */
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -5,7 +15,1336 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/* Varian kustom untuk mendukung utility dark: berbasis atribut data-theme */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ==========================================================================
+   SECTION 2: TAILWIND CSS v4 THEME TOKENS (@theme)
+   ========================================================================== */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Tipografi (tanpa CDN eksternal, fallback system font) */
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+    /* Warna Identitas Utama RAKSA */
+    --color-raksa-navy: #0F172A;
+    --color-raksa-orange: #D55E00;
+    --color-raksa-white: #FFFFFF;
+
+    /* Warna Status Resmi Kebencanaan (Palet Okabe-Ito & MASTER SPEC) */
+    --color-status-level-1: #009E73;
+    --color-status-level-2: #E69F00;
+    --color-status-level-3: #D55E00;
+    --color-status-level-4: #B91C1C;
+
+    /* Warna Aksen Pendukung Non-Status (Analisis Lokal & Info Teknis) */
+    --color-raksa-info: #0072B2;
+
+    /* Skala Border Radius Tegas (4px - 12px) */
+    --radius-raksa-sm: 0.25rem;
+    --radius-raksa-md: 0.5rem;
+    --radius-raksa-lg: 0.75rem;
+
+    /* Shadow Minimal & Fungsional */
+    --shadow-raksa-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+    --shadow-raksa-md: 0 2px 6px -1px rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.05);
+}
+
+@theme inline {
+    /* Warna Semantik Terikat Tema (Terhubung ke CSS Custom Properties) */
+    --color-canvas: var(--raksa-canvas);
+    --color-surface: var(--raksa-surface);
+    --color-surface-secondary: var(--raksa-surface-secondary);
+    --color-border-default: var(--raksa-border);
+    --color-text-primary: var(--raksa-text-primary);
+    --color-text-secondary: var(--raksa-text-secondary);
+    --color-text-muted: var(--raksa-text-muted);
+}
+
+/* ==========================================================================
+   SECTION 3: DESIGN TOKENS — TEMA (LIGHT / DARK / HIGH CONTRAST) & MODE
+   ========================================================================== */
+
+/* 3.1 Tema Default: Light Mode */
+:root,
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    /* Identitas Brand */
+    --raksa-brand-navy: #0F172A;
+    --raksa-brand-orange: #D55E00;
+    --raksa-brand-orange-hover: #B54F00;
+    --raksa-brand-white: #FFFFFF;
+
+    /* Permukaan & Latar */
+    --raksa-canvas: #F8FAFC;
+    --raksa-surface: #FFFFFF;
+    --raksa-surface-secondary: #F1F5F9;
+    --raksa-surface-elevated: #FFFFFF;
+    --raksa-border: #CBD5E1;
+    --raksa-border-strong: #64748B;
+
+    /* Hierarki Teks */
+    --raksa-text-primary: #0F172A;
+    --raksa-text-secondary: #475569;
+    --raksa-text-muted: #475569;
+    --raksa-text-inverse: #FFFFFF;
+
+    /* Warna Aksi Interaktif */
+    --raksa-primary-bg: #0F172A;
+    --raksa-primary-bg-hover: #1E293B;
+    --raksa-primary-text: #FFFFFF;
+    --raksa-accent-bg: #D55E00;
+    --raksa-accent-bg-hover: #EA6A05;
+    --raksa-accent-text: #020617;
+    --raksa-focus-color: #D55E00;
+
+    /* Status Resmi PVMBG (Read-Only Verbatim) */
+    --raksa-level-1-bg: #009E73;
+    --raksa-level-1-text: #020617;
+    --raksa-level-1-border: #007A59;
+
+    --raksa-level-2-bg: #E69F00;
+    --raksa-level-2-text: #0F172A;
+    --raksa-level-2-border: #B87D00;
+
+    --raksa-level-3-bg: #D55E00;
+    --raksa-level-3-text: #020617;
+    --raksa-level-3-border: #A84900;
+
+    --raksa-level-4-bg: #B91C1C;
+    --raksa-level-4-text: #FFFFFF;
+    --raksa-level-4-border: #7F1D1D;
+    --raksa-hatch-stripe: rgb(0 0 0 / 0.20);
+
+    /* Status Netral (Data Belum Tersedia / Belum Terverifikasi / Memuat) */
+    --raksa-unavailable-bg: #F1F5F9;
+    --raksa-unavailable-text: #475569;
+    --raksa-unavailable-border: #94A3B8;
+
+    /* Feedback Sistem (Alert, Stale, Expired, Error) */
+    --raksa-info-bg: #EFF6FF;
+    --raksa-info-text: #0F172A;
+    --raksa-info-border: #0072B2;
+
+    --raksa-warning-bg: #FFFBEB;
+    --raksa-warning-text: #0F172A;
+    --raksa-warning-border: #E69F00;
+
+    --raksa-error-bg: #FEF2F2;
+    --raksa-error-text: #7F1D1D;
+    --raksa-error-border: #B91C1C;
+
+    /* Pemisahan Visual Analisis Pendukung Lokal RAKSA vs Status Resmi */
+    --raksa-analysis-bg: #F1F5F9;
+    --raksa-analysis-border: #0072B2;
+
+    /* Skeleton & Motif */
+    --raksa-skeleton-base: #E2E8F0;
+    --raksa-skeleton-highlight: #F1F5F9;
+    --raksa-pattern-filter: none;
+
+    /* Dimensi & Spacing Standar (Kelipatan 4px) */
+    --raksa-header-height: 4.5rem;
+    --raksa-container-max: 90rem;
+    --raksa-radius-sm: 0.25rem;
+    --raksa-radius-md: 0.5rem;
+    --raksa-radius-lg: 0.75rem;
+    --raksa-touch-min: 2.75rem;
+    --raksa-card-padding: 1.25rem;
+    --raksa-section-gap: 1.5rem;
+    --raksa-grid-gap: 1.25rem;
+    --raksa-inspector-width: 26rem;
+
+    /* Shadow Minimal */
+    --raksa-shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+    --raksa-shadow-md: 0 2px 6px -1px rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.05);
+
+    /* Durasi Transisi Singkat & Fungsional */
+    --raksa-transition: 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 3.2 Dark Mode (Independen dari Mode Warga / Mode Pakar) */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* Permukaan & Latar */
+    --raksa-canvas: #020617;
+    --raksa-surface: #0F172A;
+    --raksa-surface-secondary: #1E293B;
+    --raksa-surface-elevated: #1E293B;
+    --raksa-border: #334155;
+    --raksa-border-strong: #94A3B8;
+
+    /* Hierarki Teks */
+    --raksa-text-primary: #F8FAFC;
+    --raksa-text-secondary: #CBD5E1;
+    --raksa-text-muted: #94A3B8;
+    --raksa-text-inverse: #020617;
+
+    /* Warna Aksi Interaktif */
+    --raksa-primary-bg: #F8FAFC;
+    --raksa-primary-bg-hover: #E2E8F0;
+    --raksa-primary-text: #0F172A;
+    --raksa-accent-bg: #D55E00;
+    --raksa-accent-bg-hover: #EA6A05;
+    --raksa-accent-text: #020617;
+    --raksa-focus-color: #E69F00;
+
+    /* Status Resmi PVMBG pada Latar Gelap */
+    --raksa-level-1-bg: #009E73;
+    --raksa-level-1-text: #020617;
+    --raksa-level-1-border: #34D399;
+
+    --raksa-level-2-bg: #E69F00;
+    --raksa-level-2-text: #0F172A;
+    --raksa-level-2-border: #FBBF24;
+
+    --raksa-level-3-bg: #D55E00;
+    --raksa-level-3-text: #020617;
+    --raksa-level-3-border: #FB923C;
+
+    --raksa-level-4-bg: #B91C1C;
+    --raksa-level-4-text: #FFFFFF;
+    --raksa-level-4-border: #F87171;
+    --raksa-hatch-stripe: rgb(0 0 0 / 0.20);
+
+    /* Status Netral pada Latar Gelap */
+    --raksa-unavailable-bg: #1E293B;
+    --raksa-unavailable-text: #CBD5E1;
+    --raksa-unavailable-border: #475569;
+
+    /* Feedback Sistem pada Latar Gelap */
+    --raksa-info-bg: #0C2340;
+    --raksa-info-text: #F8FAFC;
+    --raksa-info-border: #38BDF8;
+
+    --raksa-warning-bg: #2E1F05;
+    --raksa-warning-text: #FEF3C7;
+    --raksa-warning-border: #E69F00;
+
+    --raksa-error-bg: #3B0D0D;
+    --raksa-error-text: #FEE2E2;
+    --raksa-error-border: #EF4444;
+
+    /* Pemisahan Visual Analisis Pendukung Lokal RAKSA */
+    --raksa-analysis-bg: #1E293B;
+    --raksa-analysis-border: #38BDF8;
+
+    /* Skeleton & Motif */
+    --raksa-skeleton-base: #1E293B;
+    --raksa-skeleton-highlight: #334155;
+    --raksa-pattern-filter: invert(1);
+
+    /* Shadow Minimal Gelap */
+    --raksa-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+    --raksa-shadow-md: 0 2px 8px -1px rgb(0 0 0 / 0.45);
+}
+
+/* 3.3 High Contrast Mode (Independen dari Light / Dark & Mode Pengguna) */
+:root[data-contrast="high"] {
+    --raksa-canvas: #FFFFFF;
+    --raksa-surface: #FFFFFF;
+    --raksa-surface-secondary: #F1F5F9;
+    --raksa-border: #0F172A;
+    --raksa-border-strong: #020617;
+    --raksa-text-primary: #000000;
+    --raksa-text-secondary: #0F172A;
+    --raksa-text-muted: #1E293B;
+    --raksa-focus-color: #000000;
+
+    /* Penguatan Kontras Status Resmi untuk Keterbacaan Maksimal */
+    --raksa-level-1-text: #020617;
+    --raksa-level-1-border: #000000;
+
+    --raksa-level-2-text: #0F172A;
+    --raksa-level-2-border: #000000;
+
+    --raksa-level-3-text: #020617;
+    --raksa-level-3-border: #000000;
+
+    --raksa-level-4-text: #FFFFFF;
+    --raksa-level-4-border: #000000;
+
+    --raksa-unavailable-bg: #FFFFFF;
+    --raksa-unavailable-text: #000000;
+    --raksa-unavailable-border: #000000;
+
+    --raksa-shadow-sm: none;
+    --raksa-shadow-md: none;
+}
+
+:root[data-theme="dark"][data-contrast="high"] {
+    --raksa-canvas: #000000;
+    --raksa-surface: #020617;
+    --raksa-surface-secondary: #0F172A;
+    --raksa-border: #F8FAFC;
+    --raksa-border-strong: #FFFFFF;
+    --raksa-text-primary: #FFFFFF;
+    --raksa-text-secondary: #F8FAFC;
+    --raksa-text-muted: #E2E8F0;
+    --raksa-focus-color: #FBBF24;
+
+    --raksa-level-1-border: #FFFFFF;
+    --raksa-level-2-border: #FFFFFF;
+    --raksa-level-3-border: #FFFFFF;
+    --raksa-level-4-border: #FFFFFF;
+
+    --raksa-unavailable-bg: #000000;
+    --raksa-unavailable-text: #FFFFFF;
+    --raksa-unavailable-border: #FFFFFF;
+}
+
+/* 3.4 Penyesuaian Kepadatan Mode Pengguna (Terpisah Penuh dari Tema) */
+:root[data-mode="warga"] {
+    --raksa-card-padding: 1.25rem;
+    --raksa-section-gap: 1.5rem;
+    --raksa-grid-gap: 1.25rem;
+    --raksa-inspector-width: 26rem;
+}
+
+:root[data-mode="pakar"] {
+    --raksa-card-padding: 1rem;
+    --raksa-section-gap: 1.25rem;
+    --raksa-grid-gap: 1rem;
+    --raksa-inspector-width: 28rem;
+}
+
+/* ==========================================================================
+   SECTION 4: BASE STYLES, TIPOGRAFI & AKSESIBILITAS DASAR (@layer base)
+   ========================================================================== */
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        font-size: 100%;
+        line-height: 1.6;
+        color: var(--raksa-text-primary);
+        background-color: var(--raksa-canvas);
+        -webkit-text-size-adjust: 100%;
+        text-rendering: optimizeLegibility;
+        scroll-behavior: smooth;
+        scroll-padding-top: calc(var(--raksa-header-height) + 1rem);
+    }
+
+    body {
+        margin: 0;
+        min-height: 100dvh;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: var(--raksa-text-primary);
+        background-color: var(--raksa-canvas);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Hierarki Tipografi Konsisten */
+    h1 {
+        font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+        line-height: 1.25;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: inherit;
+    }
+
+    h2 {
+        font-size: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+        line-height: 1.3;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: inherit;
+    }
+
+    h3 {
+        font-size: 1.125rem;
+        line-height: 1.35;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: inherit;
+    }
+
+    h4 {
+        font-size: 1rem;
+        line-height: 1.4;
+        font-weight: 600;
+        color: inherit;
+    }
+
+    p {
+        font-size: 1rem;
+        line-height: 1.6;
+        color: inherit;
+    }
+
+    small {
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: inherit;
+    }
+
+    a {
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 0.2em;
+    }
+
+    img,
+    svg {
+        display: block;
+        max-width: 100%;
+    }
+
+    /* Fokus Keyboard Terlihat Jelas untuk Seluruh Elemen Interaktif */
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid var(--raksa-focus-color);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 2px var(--raksa-surface);
+    }
+
+    :root[data-contrast="high"] :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline-width: 3px;
+        outline-offset: 2px;
+    }
+
+    :where(button, input, select, textarea):disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+}
+
+/* ==========================================================================
+   SECTION 5: APPLICATION SHELL (HEADER, NAVIGASI, MAIN, FOOTER)
+   ========================================================================== */
+@layer components {
+    .raksa-shell {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+        background-color: var(--raksa-canvas);
+        color: var(--raksa-text-primary);
+        min-width: 0;
+    }
+
+    /* Header Global Sticky dengan Ruang Motif Kawung 4% */
+    .raksa-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        min-height: var(--raksa-header-height);
+        background-color: var(--raksa-surface);
+        border-bottom: 1px solid var(--raksa-border);
+        box-shadow: var(--raksa-shadow-sm);
+        isolation: isolate;
+    }
+
+    /* Pastikan konten interaktif header berada di atas lapisan motif */
+    .raksa-header > :not(.raksa-header-pattern) {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Motif Batik Kawung: Opasitas Tepat 4%, Tidak Memengaruhi Teks/Kontrol */
+    .raksa-header-pattern {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        user-select: none;
+        background-image: url('/images/patterns/batik-kawung-raksa.svg');
+        background-repeat: repeat;
+        background-size: 96px 96px;
+        background-position: center;
+        opacity: 0.04;
+        filter: var(--raksa-pattern-filter);
+    }
+
+    /* Navigasi Utama */
+    .raksa-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .raksa-nav-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: var(--raksa-touch-min);
+        min-width: var(--raksa-touch-min);
+        padding: 0.5rem 0.75rem;
+        border: 1px solid transparent;
+        border-radius: var(--raksa-radius-md);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.25;
+        color: var(--raksa-text-secondary);
+        text-decoration: none;
+        white-space: normal;
+        transition: background-color var(--raksa-transition),
+            color var(--raksa-transition),
+            border-color var(--raksa-transition);
+    }
+
+    .raksa-nav-link:hover {
+        color: var(--raksa-text-primary);
+        background-color: var(--raksa-surface-secondary);
+    }
+
+    .raksa-nav-link[aria-current="page"],
+    .raksa-nav-link.is-active {
+        color: var(--raksa-text-primary);
+        background-color: var(--raksa-surface-secondary);
+        border-color: var(--raksa-border-strong);
+        box-shadow: inset 0 -2px 0 0 var(--raksa-brand-orange);
+    }
+
+    /* Area Konten Utama */
+    .raksa-main {
+        flex: 1 0 auto;
+        width: 100%;
+        padding-block: 1rem 2rem;
+    }
+
+    /* Container Lebar Terukur */
+    .raksa-container {
+        width: 100%;
+        max-width: var(--raksa-container-max);
+        margin-inline: auto;
+        padding-inline: 1rem;
+    }
+
+    /* Footer Global Wajib Atribusi & Disclaimer */
+    .raksa-footer {
+        flex-shrink: 0;
+        background-color: var(--raksa-surface);
+        border-top: 1px solid var(--raksa-border);
+        color: var(--raksa-text-secondary);
+        padding-block: 1.5rem;
+        font-size: 0.875rem;
+        line-height: 1.6;
+    }
+
+    /* ==========================================================================
+       SECTION 6: LAYOUT GEOSPASIAL, SECTION & CARD PANEL
+       ========================================================================== */
+
+    /* Grid Utama Berpusat pada Peta (Mobile-First 1 Kolom) */
+    .raksa-dashboard-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--raksa-grid-gap);
+        align-items: start;
+    }
+
+    /* Wadah Panel Peta Kebencanaan (Fondasi Layout Tanpa MapLibre JS) */
+    .raksa-map-panel {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 22rem;
+        background-color: var(--raksa-surface);
+        border: 1px solid var(--raksa-border);
+        border-radius: var(--raksa-radius-lg);
+        box-shadow: var(--raksa-shadow-sm);
+        overflow: visible;
+    }
+
+    /* Panel Inspector & Rapor 4 Bahaya */
+    .raksa-inspector-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        min-width: 0;
+    }
+
+    /* Section Konten Terstruktur */
+    .raksa-section {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-bottom: var(--raksa-section-gap);
+    }
+
+    .raksa-section:last-child {
+        margin-bottom: 0;
+    }
+
+    /* Komponen Card Minimalis & Tegas */
+    .raksa-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background-color: var(--raksa-surface);
+        border: 1px solid var(--raksa-border);
+        border-radius: var(--raksa-radius-lg);
+        box-shadow: var(--raksa-shadow-sm);
+        overflow: visible;
+    }
+
+    .raksa-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.875rem var(--raksa-card-padding);
+        background-color: var(--raksa-surface-secondary);
+        border-bottom: 1px solid var(--raksa-border);
+    }
+
+    .raksa-card-body {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        padding: var(--raksa-card-padding);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    /* ==========================================================================
+       SECTION 7: TOMBOL, FORMULIR & SAKLAR MODE WARGA / PAKAR
+       ========================================================================== */
+
+    /* Dasar Tombol (Touch Target Minimal 44x44px) */
+    .raksa-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: var(--raksa-touch-min);
+        min-width: var(--raksa-touch-min);
+        padding: 0.5rem 1rem;
+        border: 1px solid transparent;
+        border-radius: var(--raksa-radius-md);
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.25;
+        text-decoration: none;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color var(--raksa-transition),
+            color var(--raksa-transition),
+            border-color var(--raksa-transition),
+            transform var(--raksa-transition);
+    }
+
+    .raksa-btn:active:not(:disabled) {
+        transform: translateY(1px);
+    }
+
+    .raksa-btn-primary {
+        background-color: var(--raksa-primary-bg);
+        color: var(--raksa-primary-text);
+        border-color: var(--raksa-primary-bg);
+    }
+
+    .raksa-btn-primary:hover:not(:disabled) {
+        background-color: var(--raksa-primary-bg-hover);
+        border-color: var(--raksa-primary-bg-hover);
+    }
+
+    .raksa-btn-accent {
+        background-color: var(--raksa-accent-bg);
+        color: var(--raksa-accent-text);
+        border-color: var(--raksa-accent-bg);
+    }
+
+    .raksa-btn-accent:hover:not(:disabled) {
+        background-color: var(--raksa-accent-bg-hover);
+        border-color: var(--raksa-accent-bg-hover);
+    }
+
+    .raksa-btn-secondary {
+        background-color: var(--raksa-surface);
+        color: var(--raksa-text-primary);
+        border-color: var(--raksa-border-strong);
+    }
+
+    .raksa-btn-secondary:hover:not(:disabled) {
+        background-color: var(--raksa-surface-secondary);
+        border-color: var(--raksa-text-secondary);
+    }
+
+    .raksa-btn-ghost {
+        background-color: transparent;
+        color: var(--raksa-text-secondary);
+        border-color: transparent;
+    }
+
+    .raksa-btn-ghost:hover:not(:disabled) {
+        background-color: var(--raksa-surface-secondary);
+        color: var(--raksa-text-primary);
+    }
+
+    /* Tombol Ikon Persegi (Minimal 44x44px) */
+    .raksa-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: var(--raksa-touch-min);
+        min-height: var(--raksa-touch-min);
+        padding: 0.5rem;
+        border: 1px solid var(--raksa-border-strong);
+        border-radius: var(--raksa-radius-md);
+        background-color: var(--raksa-surface);
+        color: var(--raksa-text-primary);
+        cursor: pointer;
+        transition: background-color var(--raksa-transition),
+            border-color var(--raksa-transition),
+            color var(--raksa-transition);
+    }
+
+    .raksa-icon-btn:hover:not(:disabled) {
+        background-color: var(--raksa-surface-secondary);
+        border-color: var(--raksa-border-strong);
+    }
+
+    .raksa-icon-btn[aria-pressed="true"] {
+        background-color: var(--raksa-primary-bg);
+        color: var(--raksa-primary-text);
+        border-color: var(--raksa-primary-bg);
+    }
+
+    /* Label & Kontrol Formulir */
+    .raksa-field-label {
+        display: block;
+        margin-bottom: 0.375rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.4;
+        color: var(--raksa-text-primary);
+    }
+
+    .raksa-input,
+    .raksa-select {
+        display: block;
+        width: 100%;
+        min-height: var(--raksa-touch-min);
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--raksa-border-strong);
+        border-radius: var(--raksa-radius-md);
+        background-color: var(--raksa-surface);
+        color: var(--raksa-text-primary);
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        line-height: 1.5;
+        transition: border-color var(--raksa-transition),
+            box-shadow var(--raksa-transition),
+            background-color var(--raksa-transition);
+    }
+
+    .raksa-input::placeholder {
+        color: var(--raksa-text-muted);
+    }
+
+    .raksa-input:hover:not(:disabled),
+    .raksa-select:hover:not(:disabled) {
+        border-color: var(--raksa-text-secondary);
+    }
+
+    .raksa-input:focus-visible,
+    .raksa-select:focus-visible {
+        border-color: var(--raksa-focus-color);
+    }
+
+    .raksa-input[aria-invalid="true"],
+    .raksa-select[aria-invalid="true"] {
+        border-color: var(--raksa-error-border);
+    }
+
+    .raksa-select {
+        appearance: auto;
+        cursor: pointer;
+    }
+
+    /* Saklar Mode Warga | Mode Pakar (Tersegmentasi & Aksesibel) */
+    .raksa-mode-switch {
+        display: inline-flex;
+        flex-wrap: wrap;
+        max-width: 100%;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        background-color: var(--raksa-surface-secondary);
+        border: 1px solid var(--raksa-border-strong);
+        border-radius: var(--raksa-radius-md);
+    }
+
+    .raksa-mode-option {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        min-height: var(--raksa-touch-min);
+        min-width: var(--raksa-touch-min);
+        padding: 0.375rem 0.75rem;
+        border: 1px solid transparent;
+        border-radius: var(--raksa-radius-sm);
+        background-color: transparent;
+        color: var(--raksa-text-secondary);
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: normal;
+        cursor: pointer;
+        transition: background-color var(--raksa-transition),
+            color var(--raksa-transition),
+            border-color var(--raksa-transition);
+    }
+
+    .raksa-mode-option:hover:not([aria-pressed="true"]):not(.is-active) {
+        color: var(--raksa-text-primary);
+    }
+
+    .raksa-mode-option[aria-pressed="true"],
+    .raksa-mode-option.is-active {
+        background-color: var(--raksa-primary-bg);
+        color: var(--raksa-primary-text);
+        border-color: var(--raksa-primary-bg);
+        box-shadow: var(--raksa-shadow-sm);
+    }
+
+    /* ==========================================================================
+       SECTION 8: PENYAJIAN DATA KEBENCANAAN, STATUS RESMI & METADATA
+       ========================================================================== */
+
+    /* Badge Status Resmi PVMBG (Wajib Disertai Teks/Ikon, Bukan Warna Saja) */
+    .raksa-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.25rem 0.625rem;
+        border: 1.5px solid transparent;
+        border-radius: var(--raksa-radius-sm);
+        font-size: 0.875rem;
+        font-weight: 700;
+        line-height: 1.3;
+        letter-spacing: 0.01em;
+        white-space: normal;
+    }
+
+    /* Level I — Normal (#009E73) */
+    .raksa-status-level-1 {
+        background-color: var(--raksa-level-1-bg);
+        color: var(--raksa-level-1-text);
+        border-color: var(--raksa-level-1-border);
+    }
+
+    /* Level II — Waspada (#E69F00 + Teks Gelap #0F172A) */
+    .raksa-status-level-2 {
+        background-color: var(--raksa-level-2-bg);
+        color: var(--raksa-level-2-text);
+        border-color: var(--raksa-level-2-border);
+    }
+
+    /* Level III — Siaga (#D55E00) */
+    .raksa-status-level-3 {
+        background-color: var(--raksa-level-3-bg);
+        color: var(--raksa-level-3-text);
+        border-color: var(--raksa-level-3-border);
+    }
+
+    /* Level IV — Awas (#B91C1C + Pola Arsir Diagonal Bawaan) */
+    .raksa-status-level-4 {
+        background-color: var(--raksa-level-4-bg);
+        background-image: repeating-linear-gradient(
+            -45deg,
+            transparent,
+            transparent 6px,
+            var(--raksa-hatch-stripe) 6px,
+            var(--raksa-hatch-stripe) 10px
+        );
+        color: var(--raksa-level-4-text);
+        border-color: var(--raksa-level-4-border);
+    }
+
+    /* Kondisi Data Belum Tersedia / Belum Terverifikasi (Netral, Bukan Normal) */
+    .raksa-status-unavailable {
+        background-color: var(--raksa-unavailable-bg);
+        color: var(--raksa-unavailable-text);
+        border-color: var(--raksa-unavailable-border);
+        border-style: dashed;
+        font-weight: 600;
+    }
+
+    /* Indikator Kesegaran Data (Default Netral hingga API Memberi Status Valid) */
+    .raksa-freshness {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.75rem;
+        border: 1px solid var(--raksa-unavailable-border);
+        border-radius: var(--raksa-radius-md);
+        background-color: var(--raksa-unavailable-bg);
+        color: var(--raksa-unavailable-text);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    .raksa-freshness[data-state="LIVE"],
+    .raksa-freshness.is-live {
+        background-color: var(--raksa-surface-secondary);
+        border-color: var(--raksa-level-1-border);
+        color: var(--raksa-text-primary);
+    }
+
+    .raksa-freshness[data-state="DEGRADED"],
+    .raksa-freshness[data-state="STALE_FALLBACK"],
+    .raksa-freshness.is-stale {
+        background-color: var(--raksa-warning-bg);
+        border-color: var(--raksa-warning-border);
+        color: var(--raksa-warning-text);
+    }
+
+    .raksa-freshness[data-state="EXPIRED_CACHE"],
+    .raksa-freshness.is-expired {
+        background-color: var(--raksa-warning-bg);
+        border-color: var(--raksa-warning-border);
+        border-style: dashed;
+        color: var(--raksa-warning-text);
+    }
+
+    .raksa-freshness[data-state="ERROR"],
+    .raksa-freshness[data-state="UNAVAILABLE"] {
+        background-color: var(--raksa-unavailable-bg);
+        border-color: var(--raksa-unavailable-border);
+        color: var(--raksa-unavailable-text);
+    }
+
+    /* Blok Metrik Teknis (Koordinat, Magnitudo, Kedalaman, Curah Hujan, Jarak) */
+    .raksa-metric {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.75rem;
+        background-color: var(--raksa-surface-secondary);
+        border: 1px solid var(--raksa-border);
+        border-radius: var(--raksa-radius-md);
+    }
+
+    .raksa-metric dt,
+    .raksa-metric .raksa-metric-label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--raksa-text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .raksa-metric dd,
+    .raksa-metric .raksa-metric-value {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'tnum' 1;
+        font-size: 1.125rem;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--raksa-text-primary);
+    }
+
+    /* Tipografi Monospace & Tabular Numbers untuk Data Numerik & Timestamp */
+    .raksa-mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'tnum' 1;
+        letter-spacing: -0.01em;
+    }
+
+    /* Label Sumber Resmi Data Kebencanaan (Pasal 8.1) */
+    .raksa-source-label {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.25rem 0.5rem;
+        border: 1px solid var(--raksa-border);
+        border-left: 3px solid var(--raksa-brand-navy);
+        border-radius: var(--raksa-radius-sm);
+        background-color: var(--raksa-surface-secondary);
+        color: var(--raksa-text-secondary);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    :root[data-theme="dark"] .raksa-source-label {
+        border-left-color: var(--raksa-text-secondary);
+    }
+
+    /* Disclaimer Wajib & Pemisah Analisis Pendukung Lokal RAKSA */
+    .raksa-disclaimer {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.625rem;
+        padding: 0.75rem 1rem;
+        border: 1px dashed var(--raksa-analysis-border);
+        border-left: 4px solid var(--raksa-analysis-border);
+        border-radius: var(--raksa-radius-md);
+        background-color: var(--raksa-analysis-bg);
+        color: var(--raksa-text-secondary);
+        font-size: 0.875rem;
+        line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       SECTION 9: FEEDBACK SISTEM, EMPTY, LOADING, ERROR & SKELETON
+       ========================================================================== */
+
+    .raksa-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.875rem 1rem;
+        border: 1px solid var(--raksa-border);
+        border-left-width: 4px;
+        border-radius: var(--raksa-radius-md);
+        font-size: 0.9375rem;
+        line-height: 1.5;
+    }
+
+    .raksa-alert-info {
+        background-color: var(--raksa-info-bg);
+        border-color: var(--raksa-info-border);
+        color: var(--raksa-info-text);
+    }
+
+    .raksa-alert-warning {
+        background-color: var(--raksa-warning-bg);
+        border-color: var(--raksa-warning-border);
+        color: var(--raksa-warning-text);
+    }
+
+    .raksa-alert-error {
+        background-color: var(--raksa-error-bg);
+        border-color: var(--raksa-error-border);
+        color: var(--raksa-error-text);
+    }
+
+    /* Kondisi Data Kosong atau Backend Belum Tersedia */
+    .raksa-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 0.75rem;
+        padding: 2rem 1.25rem;
+        border: 1px dashed var(--raksa-border-strong);
+        border-radius: var(--raksa-radius-lg);
+        background-color: var(--raksa-surface-secondary);
+        color: var(--raksa-text-secondary);
+    }
+
+    /* Kondisi Sedang Memuat Data */
+    .raksa-loading-state {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1.25rem;
+        border: 1px solid var(--raksa-border);
+        border-radius: var(--raksa-radius-lg);
+        background-color: var(--raksa-surface);
+        color: var(--raksa-text-secondary);
+    }
+
+    /* Placeholder Skeleton */
+    .raksa-skeleton {
+        display: block;
+        min-height: 1rem;
+        border-radius: var(--raksa-radius-sm);
+        background-color: var(--raksa-skeleton-base);
+        background-image: linear-gradient(
+            90deg,
+            var(--raksa-skeleton-base) 0%,
+            var(--raksa-skeleton-highlight) 50%,
+            var(--raksa-skeleton-base) 100%
+        );
+        background-size: 200% 100%;
+        animation: raksa-skeleton-shimmer 1.6s ease-in-out infinite;
+    }
+
+    @keyframes raksa-skeleton-shimmer {
+        0% {
+            background-position: 200% 0;
+        }
+        100% {
+            background-position: -200% 0;
+        }
+    }
+
+    /* ==========================================================================
+       SECTION 10: AKSESIBILITAS, POLA ARSIR & ASET VISUAL RAKSA
+       ========================================================================== */
+
+    /* Skip Navigation Link untuk Pengguna Keyboard */
+    .raksa-skip-link {
+        position: fixed;
+        top: -100%;
+        left: 0.75rem;
+        z-index: 100;
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--raksa-touch-min);
+        padding: 0.5rem 1rem;
+        border: 2px solid var(--raksa-focus-color);
+        border-radius: var(--raksa-radius-md);
+        background-color: var(--raksa-brand-navy);
+        color: var(--raksa-brand-white);
+        font-size: 0.9375rem;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .raksa-skip-link:focus,
+    .raksa-skip-link:focus-visible {
+        top: 0.75rem;
+    }
+
+    /* Screen-Reader Only */
+    .raksa-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: normal;
+        border: 0;
+    }
+
+    /* Utility Focus Ring Eksplisit */
+    .raksa-focus-ring:focus-visible {
+        outline: 2px solid var(--raksa-focus-color);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 2px var(--raksa-surface);
+    }
+
+    /* Pola Arsir Independen (Pendukung Level IV Awas & Zona Kritis) */
+    .raksa-hatch {
+        background-image: repeating-linear-gradient(
+            -45deg,
+            transparent,
+            transparent 6px,
+            var(--raksa-hatch-stripe) 6px,
+            var(--raksa-hatch-stripe) 10px
+        );
+    }
+
+    /* Styling Maskot Agra (Elang Jawa) */
+    .raksa-mascot {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
+
+    /* Styling Ilustrasi Edukasi Kebencanaan */
+    .raksa-education-image {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        object-fit: contain;
+        padding: 0.75rem;
+        background-color: var(--raksa-surface-secondary);
+        border: 1px solid var(--raksa-border);
+        border-radius: var(--raksa-radius-md);
+    }
+
+    /* Utilitas Tampilan Cetak (Default Layar) */
+    .raksa-print-only {
+        display: none;
+    }
+
+    /* .raksa-no-print hanya mengubah tampilan saat mencetak. */
+}
+
+/* ==========================================================================
+   SECTION 11: ALPINE.JS CLOAK & RESPONSIVE BREAKPOINTS (MOBILE-FIRST)
+   ========================================================================== */
+
+/* Mencegah kilatan elemen Alpine.js sebelum inisialisasi */
+[x-cloak] {
+    display: none !important;
+}
+
+@layer components {
+    /* Tablet (>= 768px) */
+    @media (min-width: 48rem) {
+        .raksa-container {
+            padding-inline: 1.5rem;
+        }
+
+        .raksa-main {
+            padding-block: 1.25rem 2.5rem;
+        }
+
+        .raksa-map-panel {
+            min-height: 28rem;
+        }
+    }
+
+    /* Desktop (>= 1024px) — Peta Menjadi Fokus Utama, Inspector di Samping */
+    @media (min-width: 64rem) {
+        .raksa-container {
+            padding-inline: 2rem;
+        }
+
+        .raksa-dashboard-grid {
+            grid-template-columns: minmax(0, 1fr) minmax(0, min(40%, var(--raksa-inspector-width)));
+        }
+
+        .raksa-map-panel {
+            /* Sticky peta ditunda hingga tinggi header aktual diukur pada tahap layout. */
+            min-height: clamp(22rem, calc(100dvh - var(--raksa-header-height) - 3rem), 48rem);
+        }
+    }
+
+}
+
+/* ==========================================================================
+   SECTION 12: DUKUNGAN PREFERS-REDUCED-MOTION
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .raksa-skeleton {
+        animation: none !important;
+        background-image: none;
+    }
+}
+
+/* ==========================================================================
+   SECTION 13: FONDASI PRINT STYLING (PASPOR SIAGA SAKU)
+   ========================================================================== */
+@media print {
+    :root, :root[data-theme], :root[data-contrast], :root[data-theme][data-contrast] {
+        color-scheme: light;
+        --raksa-canvas: #FFFFFF;
+        --raksa-surface: #FFFFFF;
+        --raksa-surface-secondary: #F1F5F9;
+        --raksa-surface-elevated: #FFFFFF;
+        --raksa-text-primary: #000000;
+        --raksa-text-secondary: #1E293B;
+        --raksa-text-muted: #334155;
+        --raksa-text-inverse: #000000;
+        --raksa-border: #64748B;
+        --raksa-border-strong: #334155;
+        --raksa-unavailable-bg: #FFFFFF;
+        --raksa-unavailable-text: #000000;
+        --raksa-info-bg: #FFFFFF;
+        --raksa-info-text: #000000;
+        --raksa-warning-bg: #FFFFFF;
+        --raksa-warning-text: #000000;
+        --raksa-error-bg: #FFFFFF;
+        --raksa-error-text: #000000;
+        --raksa-analysis-bg: #FFFFFF;
+    }
+
+    @page {
+        margin: 12mm;
+    }
+
+    html,
+    body,
+    .raksa-shell {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 11pt;
+        line-height: 1.45;
+        min-height: auto;
+    }
+
+    /* Sembunyikan Navigasi, Kontrol Interaktif, dan Dekorasi */
+    .raksa-no-print,
+    .raksa-header,
+    .raksa-header-pattern,
+    .raksa-nav,
+    .raksa-skip-link,
+    .raksa-btn,
+    .raksa-icon-btn,
+    .raksa-mode-switch {
+        display: none !important;
+    }
+
+    /* Tampilkan Elemen Khusus Cetak */
+    .raksa-print-only {
+        display: block !important;
+    }
+
+    .raksa-main {
+        padding: 0 !important;
+    }
+
+    .raksa-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+    }
+
+    .raksa-dashboard-grid {
+        display: block !important;
+    }
+
+    /* Kartu & Informasi Penting Tidak Terpotong Antar Halaman */
+    .raksa-alert,
+    .raksa-metric,
+    .raksa-disclaimer,
+    .raksa-source-label {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        border-color: #334155 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .raksa-card, .raksa-section {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        display: block;
+        break-inside: auto;
+    }
+
+    .raksa-footer {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        break-inside: avoid;
+    }
+
+    .raksa-card-header {
+        background: #F1F5F9 !important;
+        color: #000000 !important;
+        border-bottom: 1px solid #334155 !important;
+    }
+
+    .raksa-status {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    a[href]::after {
+        content: none;
+    }
 }
