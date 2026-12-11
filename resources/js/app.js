@@ -1,6 +1,7 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
 import { startSummary } from './dashboard/summary.js';
+import { startLocation } from './dashboard/location.js';
 
 // STEP 02.4 — Preferensi UI saja; data keluarga tetap untuk IndexedDB pada Phase 05.
 const STORAGE_KEY = 'raksa.ui.preferences.v1';
@@ -103,6 +104,7 @@ if (document.readyState === 'loading') {
 }
 
 startSummary();
+startLocation();
 
 // Muat MapLibre hanya pada halaman yang memiliki peta.
 if (document.getElementById('raksa-map')) {
