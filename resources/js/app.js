@@ -100,3 +100,11 @@ if (document.readyState === 'loading') {
 } else {
     initializeHeaderMeasurement();
 }
+
+// Muat MapLibre hanya pada halaman yang memiliki peta.
+if (document.getElementById('raksa-map')) {
+    import('./maps/index.js').then(({ startMap }) => startMap()).catch(() => {
+        const status = document.getElementById('raksa-map-status');
+        if (status) status.textContent = 'Peta gagal dimuat. Muat ulang halaman atau buka sumber resmi.';
+    });
+}
