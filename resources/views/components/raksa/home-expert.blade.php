@@ -2,14 +2,8 @@
     <section class="raksa-card" aria-labelledby="expert-title">
         <div class="raksa-card-header"><div><p class="text-xs font-semibold uppercase tracking-wide">Mode Pakar</p><h2 id="expert-title">Inspektor geospasial</h2></div><x-raksa.icon name="layers"/></div>
         <div class="raksa-card-body">
-            <p class="text-sm">Layer dan kontrol geospasial belum terhubung. Tidak ada status bahaya yang dapat disimpulkan.</p>
-            <fieldset id="raksa-layer-controls" disabled class="space-y-2" aria-describedby="raksa-layer-help">
-                <legend class="raksa-field-label">Lapisan peta</legend>
-                @foreach (['Gunung api','Gempa bumi','Gerakan tanah','Zona resmi PVMBG (WMS)','Poligon CAP VEN','Sektor abu (analisis pendukung)','Terrain 3D'] as $layer)
-                    <label class="flex min-h-11 items-center gap-3 rounded-raksa-md border border-border-default px-3 py-2 text-sm"><input type="checkbox" class="size-4" disabled/><span>{{ $layer }}</span></label>
-                @endforeach
-            </fieldset>
-            <p id="raksa-layer-help" class="text-xs">Kontrol diaktifkan setelah MapLibre dan kontrak layer tersedia.</p>
+            <p class="text-sm">Gunakan kontrol lapisan di panel peta. Ketiadaan simbol tidak berarti wilayah aman.</p>
+            <a href="#hazard-layer-title" class="raksa-btn raksa-btn-secondary no-underline">Kontrol lapisan peta</a>
         </div>
     </section>
     <section class="raksa-card" aria-labelledby="official-title">
