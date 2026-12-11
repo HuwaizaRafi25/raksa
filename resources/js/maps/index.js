@@ -1,3 +1,4 @@
+import { initWms } from './pvmbgWms.js';
 import { HazardLayerManager } from './hazardLayerManager.js';
 import { RaksaMap } from './maplibreMap.js';
 const byId = id => document.getElementById(id);
@@ -11,7 +12,7 @@ export function startMap() {
     let engine;
     try { engine = new RaksaMap(container); } catch { status.textContent = 'Peta tidak tersedia'; warn('WebGL atau peta tidak dapat diinisialisasi. Gunakan sumber resmi MAGMA.'); return; }
     const map = engine.map;
-    let hazards;
+    let hazards, disposeWms;
     map.on('error', () => warn('Sebagian peta atau layer gagal dimuat. Informasi geografis mungkin tidak lengkap.'));
     const timeout = setTimeout(() => warn('Peta belum selesai dimuat. Periksa jaringan atau WebGL.'), 20000);
     map.once('load', () => {
@@ -26,9 +27,10 @@ export function startMap() {
         });
         reset.addEventListener('click', () => engine.reset());
         try { hazards = new HazardLayerManager(map); } catch { warn('Layer bahaya gagal diinisialisasi. Peta dasar bukan penilaian keselamatan.'); }
+        disposeWms = initWms(map);
         window.dispatchEvent(new CustomEvent('raksa:map-ready', {detail: engine}));
     });
     const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => map.resize()) : null;
     resize?.observe(container);
-    window.addEventListener('pagehide', event => { if (!event.persisted) { clearTimeout(timeout); resize?.disconnect(); hazards?.destroy(); engine.destroy(); } });
+    window.addEventListener('pagehide', event => { if (!event.persisted) { clearTimeout(timeout); resize?.disconnect(); disposeWms?.(); hazards?.destroy(); engine.destroy(); } });
 }
