@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 1024 512">
+  <defs><pattern id="kawung" width="64" height="64" patternUnits="userSpaceOnUse">
+    <g fill="none" stroke="#0F172A" stroke-width="1" stroke-linecap="round">
+    <ellipse cx="19" cy="19" rx="14" ry="6.5" transform="rotate(45 19 19)"/>
+    <ellipse cx="45" cy="19" rx="14" ry="6.5" transform="rotate(-45 45 19)"/>
+    <ellipse cx="19" cy="45" rx="14" ry="6.5" transform="rotate(-45 19 45)"/>
+    <ellipse cx="45" cy="45" rx="14" ry="6.5" transform="rotate(45 45 45)"/>
+  </g>
+  </pattern></defs>
+  <rect width="1024" height="512" fill="url(#kawung)"/>
+</svg>
