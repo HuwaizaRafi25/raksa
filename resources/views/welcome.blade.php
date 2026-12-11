@@ -27,41 +27,6 @@
             </div>
         </section>
 
-        <section class="raksa-card raksa-no-print" aria-labelledby="preferences-title">
-            <div class="raksa-card-header">
-                <h2 id="preferences-title">Pengaturan tampilan</h2>
-            </div>
-            <div class="raksa-card-body">
-                <p class="text-sm">Pilih mode pengguna, tema, dan kontras secara terpisah sesuai kenyamanan Anda.</p>
-                <noscript><p>JavaScript tidak aktif. Pengaturan tampilan tidak dapat diubah, tetapi informasi di atas tetap dapat dibaca.</p></noscript>
-                <div x-data x-cloak class="grid min-w-0 gap-5 md:grid-cols-2">
-                    <div class="min-w-0 space-y-2">
-                        <h3 id="mode-label">Mode pengguna</h3>
-                        <div class="raksa-mode-switch flex-wrap" role="group" aria-labelledby="mode-label">
-                            <button type="button" class="raksa-mode-option" aria-pressed="true"
-                                x-bind:aria-pressed="$store.raksa.mode === 'warga' ? 'true' : 'false'"
-                                x-on:click="$store.raksa.setMode('warga')">Mode Warga</button>
-                            <button type="button" class="raksa-mode-option" aria-pressed="false"
-                                x-bind:aria-pressed="$store.raksa.mode === 'pakar' ? 'true' : 'false'"
-                                x-on:click="$store.raksa.setMode('pakar')">Mode Pakar</button>
-                        </div>
-                        <p class="text-sm" x-text="$store.raksa.mode === 'warga' ? 'Mode Warga: informasi dan langkah kesiapsiagaan yang mudah dipahami.' : 'Mode Pakar: ruang bagi informasi teknis dan visualisasi geospasial.'"></p>
-                    </div>
-                    <div class="min-w-0 space-y-2">
-                        <h3 id="appearance-label">Tema dan aksesibilitas</h3>
-                        <div class="flex flex-wrap gap-2" role="group" aria-labelledby="appearance-label">
-                            <button type="button" class="raksa-btn raksa-btn-secondary" aria-pressed="false"
-                                x-bind:aria-pressed="$store.raksa.theme === 'dark' ? 'true' : 'false'"
-                                x-on:click="$store.raksa.toggleTheme()">Tema gelap</button>
-                            <button type="button" class="raksa-btn raksa-btn-secondary" aria-pressed="false"
-                                x-bind:aria-pressed="$store.raksa.contrast === 'high' ? 'true' : 'false'"
-                                x-on:click="$store.raksa.toggleContrast()">Kontras tinggi</button>
-                            <button type="button" class="raksa-btn raksa-btn-ghost" x-on:click="$store.raksa.resetPreferences()">Reset preferensi</button>
-                        </div>
-                        <p class="text-sm" aria-live="polite" x-text="'Tema: ' + ($store.raksa.theme === 'dark' ? 'gelap' : 'terang') + ' | Kontras: ' + ($store.raksa.contrast === 'high' ? 'tinggi' : 'normal')"></p>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <p class="text-sm text-text-secondary">Pengaturan tema, kontras, dan mode pengguna kini tersedia pada header.</p>
     </div>
 @endsection
