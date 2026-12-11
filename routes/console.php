@@ -1,8 +1,15 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Anggaran Kuota MAGMA API v2: total ~1.718 req/hari (jauh di bawah batas 5.000 req/hari)
+Schedule::command('magma:sync --only=volcanoes')->everyThirtyMinutes()->withoutOverlapping();
+Schedule::command('magma:sync --only=var')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('magma:sync --only=ven')->everyThreeMinutes()->withoutOverlapping();
+Schedule::command('magma:sync --only=vona')->everyThreeMinutes()->withoutOverlapping();
+Schedule::command('magma:sync --only=landslides')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('magma:sync --only=quakes')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('magma:sync --only=press')->everyThirtyMinutes()->withoutOverlapping();
+
+// Pelengkap BMKG TEWS (bebas kuota MAGMA)
+Schedule::command('magma:sync --only=bmkg')->everyTwoMinutes()->withoutOverlapping();
