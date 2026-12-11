@@ -23,15 +23,8 @@
         @yield('content')
     </main>
 
-    {{-- Footer sementara; komponen final dikerjakan pada STEP 02.6. --}}
     <footer class="raksa-footer">
-        <div class="raksa-container">
-            @hasSection('footer')
-                @yield('footer')
-            @else
-                <p class="text-sm leading-relaxed">Sumber data resmi: MAGMA Indonesia, PVMBG (Kementerian ESDM) | Pelengkap: BMKG &amp; Open-Meteo (CC BY 4.0). Aplikasi RAKSA bukan kanal peringatan resmi PVMBG.</p>
-            @endif
-        </div>
+        @include('components.raksa.footer')
     </footer>
     @stack('scripts')
 </body>
