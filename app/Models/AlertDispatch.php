@@ -13,12 +13,14 @@ class AlertDispatch extends Model
         'device_uuid',
         'event_fingerprint',
         'matched_slots',
+        'payload',
         'dispatched_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'payload' => 'array',
             'matched_slots' => 'array',
             'dispatched_at' => 'datetime',
         ];
