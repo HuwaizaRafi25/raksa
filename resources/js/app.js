@@ -149,3 +149,19 @@ if (document.querySelector('[data-raksa-tour-trigger]')) {
             console.error('[RAKSA] Onboarding gagal dimuat:', error);
         });
 }
+
+
+// Phase 06 — lazy-load Ruang Cek Fakta.
+if (document.querySelector('[data-raksa-fact-check]')) {
+    import('./fact-check/index.js')
+        .then(({ startFactCheck }) => startFactCheck())
+        .catch((error) => {
+            console.error('[RAKSA] Cek Fakta gagal dimuat:', error);
+
+            const status = document.querySelector('[data-fc-freshness]');
+            if (status) {
+                status.textContent =
+                    'Modul Cek Fakta gagal dimuat. Muat ulang halaman saat online.';
+            }
+        });
+}
