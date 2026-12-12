@@ -44,6 +44,18 @@
             @endif
         @endforeach
     </nav>
-    {{-- Driver.js baru diaktifkan pada Phase 07. Tidak ada kontrol palsu. --}}
-    <button type="button" id="raksa-guide-trigger" class="raksa-btn raksa-btn-secondary" disabled title="Panduan interaktif belum tersedia"><x-raksa.icon name="circle-help" class="size-4" /> Panduan (belum tersedia)</button>
+    
+{{-- Phase 07 — Panduan interaktif Driver.js --}}
+<button
+    type="button"
+    id="raksa-guide-trigger"
+    class="raksa-btn raksa-btn-secondary"
+    data-raksa-tour-trigger
+    title="Buka panduan interaktif RAKSA"
+    aria-label="Buka panduan interaktif RAKSA"
+>
+    <x-raksa.icon name="circle-help" class="size-4" />
+    <span>Panduan</span>
+</button>
+
 </div>

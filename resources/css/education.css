@@ -1,0 +1,233 @@
+/* ==========================================================================
+   RAKSA — PHASE 06: PUSAT EDUKASI INKLUSIF (KAMUS GEOLOGI & KUIS 60 DETIK)
+   Memanfaatkan seluruh token tema & kontras tinggi dari resources/css/app.css
+   ========================================================================== */
+
+.raksa-edu-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--raksa-section-gap);
+}
+
+.raksa-edu-speech-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--raksa-border);
+    border-radius: var(--raksa-radius-md);
+    background-color: var(--raksa-surface);
+}
+
+/* Grid 6 Panduan Cepat & Ilustrasi Baseline */
+.raksa-edu-guide-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+    .raksa-edu-guide-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 64rem) {
+    .raksa-edu-guide-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Kamus Geologi Klik-Langsung */
+.raksa-edu-glossary-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+@media (min-width: 64rem) {
+    .raksa-edu-glossary-layout {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+}
+
+.raksa-edu-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.raksa-edu-chip {
+    min-height: var(--raksa-touch-min);
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--raksa-border-strong);
+    border-radius: var(--raksa-radius-md);
+    background-color: var(--raksa-surface);
+    color: var(--raksa-text-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--raksa-transition), color var(--raksa-transition), border-color var(--raksa-transition);
+}
+
+.raksa-edu-chip:hover {
+    background-color: var(--raksa-surface-secondary);
+    color: var(--raksa-text-primary);
+}
+
+.raksa-edu-chip[aria-pressed="true"] {
+    background-color: var(--raksa-primary-bg);
+    color: var(--raksa-primary-text);
+    border-color: var(--raksa-primary-bg);
+}
+
+.raksa-edu-term-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.raksa-edu-term-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: var(--raksa-touch-min);
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--raksa-border-strong);
+    border-radius: var(--raksa-radius-md);
+    background-color: var(--raksa-surface);
+    color: var(--raksa-text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--raksa-transition), border-color var(--raksa-transition);
+}
+
+.raksa-edu-term-btn:hover {
+    background-color: var(--raksa-surface-secondary);
+}
+
+.raksa-edu-term-btn[aria-pressed="true"] {
+    background-color: var(--raksa-primary-bg);
+    color: var(--raksa-primary-text);
+    border-color: var(--raksa-primary-bg);
+}
+
+.raksa-edu-detail-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.125rem;
+    border: 1px solid var(--raksa-border-strong);
+    border-left: 4px solid var(--raksa-info-border);
+    border-radius: var(--raksa-radius-md);
+    background-color: var(--raksa-surface-secondary);
+}
+
+/* Kuis Keputusan 60 Detik */
+.raksa-edu-sim-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border: 1.5px dashed var(--raksa-info-border);
+    border-radius: var(--raksa-radius-md);
+    background-color: var(--raksa-info-bg);
+    color: var(--raksa-info-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.raksa-edu-quiz-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (min-width: 56rem) {
+    .raksa-edu-quiz-grid {
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    }
+}
+
+.raksa-edu-timer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--raksa-border);
+    border-radius: var(--raksa-radius-md);
+    background-color: var(--raksa-surface-secondary);
+}
+
+.raksa-edu-timer-value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.raksa-edu-option-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.raksa-edu-option-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: var(--raksa-touch-min);
+    padding: 0.75rem 1rem;
+    border: 1.5px solid var(--raksa-border-strong);
+    border-radius: var(--raksa-radius-md);
+    background-color: var(--raksa-surface);
+    color: var(--raksa-text-primary);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--raksa-transition), border-color var(--raksa-transition);
+}
+
+.raksa-edu-option-btn:hover:not(:disabled) {
+    background-color: var(--raksa-surface-secondary);
+}
+
+.raksa-edu-option-btn.is-correct {
+    background-color: var(--raksa-level-1-bg);
+    color: var(--raksa-level-1-text);
+    border-color: var(--raksa-level-1-border);
+    font-weight: 600;
+}
+
+.raksa-edu-option-btn.is-wrong {
+    background-color: var(--raksa-warning-bg);
+    color: var(--raksa-warning-text);
+    border-color: var(--raksa-level-3-border);
+    border-style: dashed;
+}
+
+.raksa-edu-option-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid currentColor;
+    border-radius: var(--raksa-radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}

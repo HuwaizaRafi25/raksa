@@ -115,3 +115,53 @@ if (document.getElementById('raksa-map')) {
         if (status) status.textContent = 'Peta gagal dimuat. Muat ulang halaman atau buka sumber resmi.';
     });
 }
+
+// Phase 05 — lazy-load Paspor Siaga hanya pada halaman yang bersangkutan.
+if (document.querySelector('[data-raksa-passport]')) {
+    import('./passport/index.js')
+        .then(({ startPassport }) => startPassport())
+        .catch(() => {
+            const status = document.querySelector('[data-passport-status]');
+            if (status) status.textContent = 'Modul Paspor Siaga gagal dimuat. Muat ulang saat online.';
+        });
+}
+
+// Phase 06 — lazy-load Pusat Edukasi.
+if (document.querySelector('[data-raksa-education]')) {
+    import('./education/index.js')
+        .then(({ startEducation }) => startEducation())
+        .catch((error) => {
+            console.error('[RAKSA] Edukasi gagal dimuat:', error);
+
+            const status = document.querySelector('[data-edu-speech-status]');
+            if (status) {
+                status.textContent =
+                    'Modul Edukasi gagal dimuat. Muat ulang halaman saat online.';
+            }
+        });
+}
+
+// Phase 07 — contextual onboarding.
+if (document.querySelector('[data-raksa-tour-trigger]')) {
+    import('./onboarding/index.js')
+        .then(({ startOnboarding }) => startOnboarding())
+        .catch((error) => {
+            console.error('[RAKSA] Onboarding gagal dimuat:', error);
+        });
+}
+
+
+// Phase 06 — lazy-load Ruang Cek Fakta.
+if (document.querySelector('[data-raksa-fact-check]')) {
+    import('./fact-check/index.js')
+        .then(({ startFactCheck }) => startFactCheck())
+        .catch((error) => {
+            console.error('[RAKSA] Cek Fakta gagal dimuat:', error);
+
+            const status = document.querySelector('[data-fc-freshness]');
+            if (status) {
+                status.textContent =
+                    'Modul Cek Fakta gagal dimuat. Muat ulang halaman saat online.';
+            }
+        });
+}
