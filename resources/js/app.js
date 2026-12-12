@@ -126,3 +126,26 @@ if (document.querySelector('[data-raksa-passport]')) {
         });
 }
 
+// Phase 06 — lazy-load Pusat Edukasi.
+if (document.querySelector('[data-raksa-education]')) {
+    import('./education/index.js')
+        .then(({ startEducation }) => startEducation())
+        .catch((error) => {
+            console.error('[RAKSA] Edukasi gagal dimuat:', error);
+
+            const status = document.querySelector('[data-edu-speech-status]');
+            if (status) {
+                status.textContent =
+                    'Modul Edukasi gagal dimuat. Muat ulang halaman saat online.';
+            }
+        });
+}
+
+// Phase 07 — contextual onboarding.
+if (document.querySelector('[data-raksa-tour-trigger]')) {
+    import('./onboarding/index.js')
+        .then(({ startOnboarding }) => startOnboarding())
+        .catch((error) => {
+            console.error('[RAKSA] Onboarding gagal dimuat:', error);
+        });
+}
