@@ -1,0 +1,6 @@
+.raksa-passport [hidden]{display:none!important}
+.raksa-passport fieldset{min-width:0;border:0;padding:0;margin:0}
+.raksa-passport .rp-watch-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem;border:1px solid var(--raksa-border);border-radius:.5rem;overflow-wrap:anywhere}
+.raksa-passport .raksa-btn{min-height:44px;max-width:100%;white-space:normal}
+.raksa-passport :is(input,textarea){max-width:100%}
+.raksa-passport fieldset:disabled{opacity:.7}
