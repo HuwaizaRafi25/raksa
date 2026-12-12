@@ -4,3 +4,14 @@
 .raksa-passport .raksa-btn{min-height:44px;max-width:100%;white-space:normal}
 .raksa-passport :is(input,textarea){max-width:100%}
 .raksa-passport fieldset:disabled{opacity:.7}
+
+.raksa-passport .rp-print{display:none}
+@media print{
+  @page {size:A4;margin:15mm}
+  .raksa-passport .rp-print{display:block!important;color:#111;background:#fff;font:12pt/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+  body:has(.raksa-passport) :is(.raksa-header,.raksa-footer,.raksa-skip-link,.raksa-no-print){display:none!important}
+  body:has(.raksa-passport) .raksa-passport > :not(.rp-print){display:none!important}
+  .raksa-passport .rp-print h1{font-size:22pt}.raksa-passport .rp-print h2{font-size:16pt;margin-top:1rem}
+  .raksa-passport .rp-print dt{font-weight:700;margin-top:.4rem}.raksa-passport .rp-print dd{margin-left:0;white-space:pre-wrap}
+  .raksa-passport .rp-print li{margin:.3rem 0;break-inside:avoid}
+}
