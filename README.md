@@ -9,7 +9,7 @@
 *Data resmi kebencanaan geologi, diterjemahkan menjadi satu jawaban untuk setiap warga:*
 **"Apa risiko di tempat saya, dan apa yang harus saya lakukan?"**
 
-[🌐 Buka Web RAKSA](https://raksa.huwaiza.tech) · [📱 Unduh RAKSA Sentinel (APK)](docs/raksa-sentinel/app-release.apk?raw=true) · [🌐 Repository RAKSA Sentinel](https://github.com/HuwaizaRafi25/raksa-sentinel-mobile) · [🎬 Video Demo](#)
+[🌐 Buka Web RAKSA](https://raksa.huwaiza.tech) · [📱 Unduh RAKSA Sentinel (APK)](docs/raksa-sentinel/app-release.apk?raw=true) · [🌐 Repository RAKSA Sentinel](https://github.com/HuwaizaRafi25/raksa-sentinel-mobile) · [🎬 Video Demo & Dokumen](https://drive.google.com/drive/folders/1eqZRJ92nn4Aj5Cym119PHO_4Gn0hjFOe?usp=drive_link)
 
 Karya untuk **MAGMA API Hackathon 2026**, tema *Geological Disaster Resilience*
 
