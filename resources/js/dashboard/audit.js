@@ -1,34 +1,75 @@
-import {byId,isObject,validLocation,field,addField,renderMeta,metaText,stateOf,analysisLabel,el,finite} from './api.js';
-export function normalizeAudit(data){
- const loc=data?.location;
- if(!isObject(loc)||!validLocation(loc.lat,loc.lon??loc.lng)||!isObject(data.official_pvmbg_zones))throw new Error('Kontrak audit lokasi tidak valid');
- if(loc.lon!=null&&loc.lng!=null&&loc.lon!==loc.lng)throw new Error('Koordinat tidak konsisten');
- return {...data,location:{...loc,lon:loc.lon??loc.lng}};
+import { isObject, validLocation } from './api.js';
+
+export const text = value => (typeof value === 'string' && value.trim() ? value.trim() : null);
+
+/** [kunci petak sekitar, kunci respons audit, nama]. */
+export const HAZARDS = Object.freeze([
+    ['gunung_api', 'volcano_krb', 'Gunung api'],
+    ['gempa', 'earthquake_krb', 'Gempa bumi'],
+    ['tsunami', 'tsunami_krb', 'Tsunami'],
+    ['gerakan_tanah', 'ground_movement_zkgt', 'Gerakan tanah'],
+]);
+
+export function normalizeAudit(data) {
+    const loc = data?.location, lon = loc?.lon ?? loc?.lng;
+    if (!isObject(loc) || !validLocation(loc.lat, lon) || !isObject(data.official_pvmbg_zones)) throw new Error('Kontrak audit lokasi tidak valid');
+    if (loc.lon != null && loc.lng != null && loc.lon !== loc.lng) throw new Error('Koordinat tidak konsisten');
+    return { ...data, location: { ...loc, lon } };
 }
-export function renderAudit(result){
- const panel=byId('raksa-citizen-report');if(!panel)return;
- const banner=byId('raksa-audit-state'),content=byId('raksa-audit-content');const state=renderMeta(banner,result?.meta);
- content.replaceChildren();byId('raksa-audit-meta').textContent=metaText(result?.meta);
- const speak=byId('raksa-audit-speak');speak.disabled=true;
- if(!result||state==='EXPIRED_CACHE'){content.append(el('p',result?'Rapor kedaluwarsa. Periksa kembali lokasi.':'Belum ada rapor lokasi yang dapat ditampilkan. Ketiadaan data bukan tanda aman.'));return;}
- const d=result.data,z=d.official_pvmbg_zones,l=d.location;
- content.append(el('h3',[l.village_name,l.regency,l.province].filter(x=>typeof x==='string'&&x).join(', ')||'Lokasi yang diperiksa','font-semibold'),el('p',`${l.lat.toFixed(5)}, ${l.lon.toFixed(5)}`,'raksa-mono text-sm'));
- const official=el('section',undefined,'space-y-2');official.append(el('h3','Zona resmi PVMBG','font-semibold'));
- for(const [title,key] of [['Gunung api — KRB','volcano_krb'],['Gempa bumi — KRB','earthquake_krb'],['Tsunami — KRB','tsunami_krb'],['Gerakan tanah — ZKGT','ground_movement_zkgt']])addField(official,title,z[key]);
- content.append(official);
- if(z.volcano_advisory!=null){const block=el('section',undefined,'raksa-alert raksa-alert-warning');block.append(el('h3','Pemodelan / Prakiraan Sementara — bukan KRB resmi','font-semibold'),el('p',field(z.volcano_advisory),'whitespace-pre-wrap break-words text-sm'));content.append(block);}
- const near=el('section',undefined,'space-y-2');near.append(el('h3','Kejadian dan gunung api terdekat','font-semibold'));
- const v=d.nearest_volcano,q=d.nearest_recent_quake;
- if(isObject(v)){addField(near,'Gunung api terdekat',{name:v.name,status_label:v.status_label,distance_km:v.distance_km,in_official_radius:v.in_official_radius});}else addField(near,'Gunung api terdekat',null);
- if(isObject(q)){addField(near,'Gempa terdekat dalam data',{title:q.title,magnitude:q.magnitude,depth_km:q.depth_km,surface_distance_km:q.surface_distance_km,hypocenter_km:q.hypocenter_km});}else addField(near,'Gempa terdekat dalam data',null);
- content.append(near);
- const local=el('section',undefined,'space-y-2');local.append(el('h3',analysisLabel,'raksa-disclaimer font-semibold'));const w=d.weather_and_compound;
- if(isObject(w)){const score=Number.isInteger(w.rain_slope_score_1_to_5)&&w.rain_slope_score_1_to_5>=1&&w.rain_slope_score_1_to_5<=5?w.rain_slope_score_1_to_5:null;addField(local,'Indeks hujan–lereng (skala 1–5)',{score,label:w.rain_slope_label,rain_1h_mm:w.rain_1h_mm,rain_24h_mm:w.rain_24h_mm,slope_deg:w.slope_deg,elevation_m:w.elevation_m,wind_speed_kmh:w.wind_speed_kmh,wind_to_deg:w.wind_to_deg});if(w.disclaimer)local.append(el('p',field(w.disclaimer),'text-xs'));}else addField(local,'Indeks hujan–lereng',null);
- if(isObject(v))addField(local,'Estimasi sektor abu',{in_ash_plume_sector:v.in_ash_plume_sector,ash_eta_minutes:v.ash_eta_minutes});
- if(isObject(q))addField(local,'Estimasi selisih kedatangan gelombang S–P (detik) — bukan hitung mundur peringatan',q.sp_lead_time_sec);
- local.append(el('p','Pelengkap: BMKG dan Open-Meteo (CC BY 4.0). Estimasi tidak menjamin keselamatan.','text-xs'));content.append(local);
- const actions=Array.isArray(d.citizen_actions_3_steps)?d.citizen_actions_3_steps.filter(x=>typeof x==='string'&&x.trim()):[];
- if(state==='LIVE'&&actions.length===3){const section=el('section',undefined,'space-y-2');section.append(el('h3','Panduan tindakan pendukung RAKSA','font-semibold'));const list=el('ol',undefined,'list-decimal pl-5 space-y-1');list.append(...actions.map(x=>el('li',x,'text-sm')));section.append(list);content.append(section);speak.disabled=!(('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window));}
- else content.append(el('p','Panduan tindakan lokasi belum tersedia atau tidak terkini. Ikuti arahan resmi PVMBG dan BPBD.','text-sm'));
+
+/** Tingkat 0..4 untuk gambar saja; teks resmi selalu ditampilkan. null = istilah tidak dikenali. */
+export function zoneLevel(key, zone) {
+    if (!isObject(zone)) return 0;
+    if (key === 'volcano_krb') return { 1: 2, 2: 3, 3: 4 }[zone.indga] ?? null;
+    const label = (text(zone.kelas) ?? text(zone.unsur) ?? '').toLowerCase();
+    if (label.includes('sangat rendah')) return 1;
+    if (label.includes('rendah')) return 2;
+    if (label.includes('menengah') || label.includes('sedang')) return 3;
+    return label.includes('tinggi') ? 4 : null;
 }
-export function speakAudit(result){if(!result||stateOf(result.meta)!=='LIVE'||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;const actions=result.data.citizen_actions_3_steps;if(!Array.isArray(actions)||actions.length!==3||!actions.every(x=>typeof x==='string'&&x.trim()))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`Panduan pendukung RAKSA, bukan peringatan resmi PVMBG. ${actions.join('. ')}. Ikuti arahan resmi PVMBG dan BPBD.`);u.lang='id-ID';window.speechSynthesis.speak(u);}
+
+// Ringkasan satu zona resmi; `available=false` tidak boleh dibaca sebagai "di luar kawasan rawan".
+export function describeZone(key, zone, available) {
+    if (!available) return { headline: 'Data peta resmi tidak tersedia', detail: 'Periksa MAGMA Indonesia.', hazard: false };
+    if (!isObject(zone)) return { headline: 'Tidak tercatat di kawasan rawan. Bukan jaminan aman.', detail: null, hazard: false };
+    if (key === 'volcano_krb') {
+        const roman = { 1: 'I', 2: 'II', 3: 'III' }[zone.indga];
+        return { headline: [roman ? `KRB ${roman}` : 'Kawasan rawan bencana', text(zone.namobj)].filter(Boolean).join(', '), detail: text(zone.remark), hazard: true };
+    }
+    if (key === 'ground_movement_zkgt') return { headline: text(zone.unsur) ?? 'Tercatat, tingkat tidak disebutkan', detail: text(zone.keterangan), hazard: true };
+    return { headline: text(zone.kelas) ?? text(zone.unsur) ?? 'Tercatat di kawasan rawan', detail: text(zone.namobj) ?? text(zone.remark), hazard: true };
+}
+
+/** Bahaya dengan tingkat tertinggi di titik ini: yang paling perlu dibandingkan dengan sekitar. */
+export function worstHazard(data) {
+    return HAZARDS.map(([id, key]) => [id, zoneLevel(key, data.official_pvmbg_zones[key]) ?? 3]).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+const CAUTION = 'Data resmi tidak lengkap atau tidak terkini. Anggap belum diketahui, bukan aman.';
+
+// Satu kalimat kesimpulan. Data yang hilang atau lama tidak boleh pernah berakhir pada "tidak ada bahaya".
+export function conclude(data, state) {
+    const zones = data.official_pvmbg_zones, available = data.official_zones_available !== false;
+    const volcano = data.nearest_volcano, weather = data.weather_and_compound;
+
+    // Yang sedang berlangsung dipisah dari kerawanan tetap: keduanya butuh tindakan berbeda.
+    const ongoing = [];
+    const quake = data.nearest_recent_quake;
+    // Gempa berpotensi tsunami beberapa hari lalu bukan lagi keadaan sekarang.
+    if (quake?.tsunami_potential === true && !(Date.now() - Date.parse(quake.official_published_at) > 864e5)) ongoing.push('Ada laporan gempa berpotensi tsunami di dekat sini. Cek arahan resmi sekarang.');
+    if (volcano?.in_official_radius === true) ongoing.push(`Berada di dalam radius yang harus dijauhi dari Gunung ${text(volcano.name) ?? 'api'}.`);
+    const inSector = volcano?.in_official_radius !== true && volcano?.distance_km <= volcano?.sectoral_km;
+    if (inSector) ongoing.push(`Rekomendasi Gunung ${text(volcano.name) ?? 'api'} menyebut jarak sampai ${volcano.sectoral_km.toLocaleString('id-ID')} km untuk arah atau sungai tertentu. Baca apakah tempat ini termasuk.`);
+    if (volcano?.in_ash_plume_sector === true) ongoing.push('Berada di arah perkiraan sebaran abu.');
+    if (weather?.available !== false && weather?.rain_slope_score_1_to_5 >= 4) ongoing.push('Hujan lebat di daerah berlereng (analisis RAKSA).');
+
+    const listed = available ? HAZARDS.filter(([, key]) => isObject(zones[key])).map(([, key, name]) => ({ name: name.toLowerCase(), level: zoneLevel(key, zones[key]) })) : [];
+    const names = level => listed.filter(zone => zone.level === level).map(zone => zone.name).join(', ');
+    const mapped = [[4, 'Kerawanan tinggi'], [3, 'Kerawanan menengah'], [2, 'Kerawanan rendah'], [1, 'Kerawanan sangat rendah'], [null, 'Tercatat di peta rawan']].filter(([level]) => names(level)).map(([level, label]) => `${label}: ${names(level)}.`);
+
+    if (ongoing.length) return { tone: 'danger', title: volcano?.in_official_radius === true ? 'Segera keluar dari sini' : 'Waspada sekarang', reasons: [...ongoing, ...mapped] };
+    if (listed.some(zone => zone.level === null || zone.level >= 3)) return { tone: 'alert', title: 'Daerah ini rawan', reasons: mapped };
+    if (!available || state !== 'LIVE') return { tone: 'unknown', title: 'Belum bisa disimpulkan', reasons: [...mapped, CAUTION] };
+    if (mapped.length) return { tone: 'clear', title: 'Kerawanannya rendah', reasons: [...mapped, 'Rendah bukan berarti tidak mungkin terjadi.'] };
+    return { tone: 'clear', title: 'Tidak tercatat di kawasan rawan', reasons: ['Berdasarkan data yang tersedia saat ini. Ini bukan jaminan aman.'] };
+}

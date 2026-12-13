@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasOrigin;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 class HazardEvent extends Model
 {
-    use HasUuids;
+    use HasOrigin, HasUuids;
 
     protected $table = 'hazard_events';
     protected $keyType = 'string';
@@ -34,6 +35,7 @@ class HazardEvent extends Model
         'raw_payload',
         'official_published_at',
         'synced_at',
+        'origin',
     ];
 
     protected function casts(): array

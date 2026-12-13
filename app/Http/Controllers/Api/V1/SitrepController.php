@@ -86,16 +86,16 @@ class SitrepController extends Controller
                 'domain' => 'volcano_var',
                 'title' => "Laporan Aktivitas Gunung {$v->name}",
                 'severity_code' => $v->status_label,
-                'cap_severity' => $v->activity_level >= 3 ? 'Severe' : ($v->activity_level === 2 ? 'Moderate' : 'Minor'),
+                'cap_severity' => match ($v->activity_level) { 3, 4 => 'Severe', 2 => 'Moderate', 1 => 'Minor', default => 'Unknown' },
                 'lat' => (float) $v->lat,
                 'lon' => (float) $v->lon,
-                'radius_km' => $v->parsed_radius_km !== null ? (float) $v->parsed_radius_km : 3.0,
+                'radius_km' => $v->parsed_radius_km !== null ? (float) $v->parsed_radius_km : 0,
                 'area_desc' => trim("Gunung {$v->name}, {$v->regency}, {$v->province}", ', '),
                 'summary' => trim(($var['visual']['deskripsi'] ?? '') . ' ' . ($var['klimatologi']['deskripsi'] ?? '')),
                 'recommendation' => $var['recommendation_verbatim'] ?? null,
                 'polygon_geojson' => null,
                 'source_label' => (string) config('raksa.attribution.primary_source'),
-                'source_url' => $var['url'] ?? 'https://magma.esdm.go.id',
+                'source_url' => 'https://magma.esdm.go.id',
                 'official_published_at' => $v->official_published_at,
                 'synced_at' => $v->synced_at,
             ];
@@ -120,7 +120,7 @@ class SitrepController extends Controller
             'cap_severity' => ($ev->tsunami_potential || in_array($ev->domain, ['volcano_ven', 'volcano_vona'], true)) ? 'Severe' : 'Moderate',
             'lat' => $ev->lat !== null ? (float) $ev->lat : null,
             'lon' => $ev->lon !== null ? (float) $ev->lon : null,
-            'radius_km' => 5.0,
+            'radius_km' => 0,
             'area_desc' => $ev->title,
             'summary' => trim(strip_tags((string) ($ev->summary_text ?? $ev->title))),
             'recommendation' => $ev->recommendation_text ? trim(strip_tags($ev->recommendation_text)) : null,
@@ -167,9 +167,9 @@ class SitrepController extends Controller
         $add($info, 'language', 'id-ID');
         $add($info, 'category', 'Geo');
         $add($info, 'event', (string) $record['domain']);
-        $add($info, 'urgency', 'Immediate');
+        $add($info, 'urgency', 'Unknown');
         $add($info, 'severity', (string) $record['cap_severity']);
-        $add($info, 'certainty', 'Observed');
+        $add($info, 'certainty', 'Unknown');
         $add($info, 'senderName', "RAKSA (Agregasi {$record['source_label']})");
         $add($info, 'headline', (string) $record['title']);
         $add($info, 'description', (string) ($record['summary'] !== '' ? $record['summary'] : $record['title']));
@@ -193,17 +193,28 @@ class SitrepController extends Controller
 
         // Jika punya poligon GeoJSON, konversi balik [lon, lat] -> format CAP `lat,lon`
         $geo = $record['polygon_geojson'] ?? null;
-        if (is_array($geo) && ($geo['type'] ?? null) === 'Polygon' && is_array($geo['coordinates'][0] ?? null)) {
+        $polygons = match (is_array($geo) ? ($geo['type'] ?? null) : null) {
+            'Polygon' => [$geo['coordinates'] ?? []],
+            'MultiPolygon' => $geo['coordinates'] ?? [],
+            default => [],
+        };
+        $hasPolygon = false;
+
+        foreach ($polygons as $polygon) {
             $pairs = [];
-            foreach ($geo['coordinates'][0] as $pt) {
+            foreach ($polygon[0] ?? [] as $pt) {
                 if (isset($pt[0], $pt[1])) {
                     $pairs[] = "{$pt[1]},{$pt[0]}";
                 }
             }
             if ($pairs !== []) {
                 $add($area, 'polygon', implode(' ', $pairs));
+                $hasPolygon = true;
             }
-        } elseif ($record['lat'] !== null && $record['lon'] !== null) {
+        }
+
+        // Radius 0 = titik kejadian saja; RAKSA tidak mengarang radius bahaya.
+        if (! $hasPolygon && $record['lat'] !== null && $record['lon'] !== null) {
             $add($area, 'circle', "{$record['lat']},{$record['lon']} {$record['radius_km']}");
         }
 

@@ -71,6 +71,57 @@
         @case('printer')
             <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/>
             @break
+        @case('phone')
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
+            @break
+        @case('arrow-left')
+            <path d="M19 12H5m7 7-7-7 7-7"/>
+            @break
+        @case('share')
+            <path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>
+            @break
+        @case('x')
+            <path d="M18 6 6 18M6 6l12 12"/>
+            @break
+        @case('play')
+            <path d="M7 4v16l13-8z"/>
+            @break
+        @case('pause')
+            <path d="M8 5v14M16 5v14"/>
+            @break
+        @case('plus')
+            <path d="M5 12h14M12 5v14"/>
+            @break
+        @case('minus')
+            <path d="M5 12h14"/>
+            @break
+        @case('maximize')
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>
+            @break
+        @case('minimize')
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3m8 0v-3a2 2 0 0 1 2-2h3"/>
+            @break
+        @case('chevron-left')
+            <path d="m15 18-6-6 6-6"/>
+            @break
+        @case('chevron-right')
+            <path d="m9 18 6-6-6-6"/>
+            @break
+        @case('chevron-down')
+            <path d="m6 9 6 6 6-6"/>
+            @break
+        @case('droplets')
+            <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>
+            @break
+        @case('landslide')
+            <path d="M3 21V5l6 3 3 5 5 2 4 6z"/><path d="m14.5 5 2.5-1 2 2-1 2.500-2.500.5z"/>
+            @break
+        @case('message')
+            <path d="M7.9 20A9 9 0 1 0 4 16.100L2 22z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>
+            @break
+        @case('settings')
+            <path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>
+            @break
         @default
             <circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>
     @endswitch

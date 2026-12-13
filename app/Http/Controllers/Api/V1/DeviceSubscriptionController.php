@@ -9,6 +9,7 @@ use App\Http\Requests\DeviceSubscribeRequest;
 use App\Models\AlertDispatch;
 use App\Models\DeviceSubscription;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class DeviceSubscriptionController extends Controller
@@ -32,6 +33,15 @@ class DeviceSubscriptionController extends Controller
             ->values()
             ->all();
 
+        $existing = DeviceSubscription::find($uuid);
+
+        if (! $this->tokenMatches($request, $existing)) {
+            return $this->forbidden();
+        }
+
+        // Token hanya dibuat bila klien memintanya, sekali saja.
+        $token = $request->boolean('wants_token') && ! $existing?->access_token_hash ? Str::random(48) : null;
+
         $subscription = DeviceSubscription::updateOrCreate(
             ['device_uuid' => $uuid],
             [
@@ -40,6 +50,7 @@ class DeviceSubscriptionController extends Controller
                 'min_quake_mag' => (float) ($request->validated('min_quake_mag') ?? 5.0),
                 'alert_rain_slope_min' => (int) ($request->validated('alert_rain_slope_min') ?? 4),
                 'last_seen_at' => now(),
+                ...($token ? ['access_token_hash' => hash('sha256', $token)] : []),
             ]
         );
 
@@ -51,19 +62,25 @@ class DeviceSubscriptionController extends Controller
             'min_quake_mag' => (float) $subscription->min_quake_mag,
             'alert_rain_slope_min' => (int) $subscription->alert_rain_slope_min,
             'updated_at' => $subscription->updated_at?->timezone('Asia/Jakarta')->toIso8601String(),
+            ...($token ? ['access_token' => $token] : []),
         ]);
     }
 
     /**
      * DELETE /api/v1/raksa/devices/{device_uuid}
      */
-    public function unsubscribe(string $deviceUuid): JsonResponse
+    public function unsubscribe(Request $request, string $deviceUuid): JsonResponse
     {
         if (! Str::isUuid($deviceUuid)) {
             return response()->json(['message' => 'Format device_uuid tidak valid.'], 422);
         }
 
         $uuid = strtolower($deviceUuid);
+
+        if (! $this->tokenMatches($request, DeviceSubscription::find($uuid))) {
+            return $this->forbidden();
+        }
+
         $deleted = DeviceSubscription::where('device_uuid', $uuid)->delete();
         AlertDispatch::where('device_uuid', $uuid)->delete();
 
@@ -78,13 +95,17 @@ class DeviceSubscriptionController extends Controller
      * Kesepakatan Baru #2: mengembalikan array payload alarm 30 menit terakhir
      * yang strukturnya sama persis dengan event Reverb `raksa.alert.critical`.
      */
-    public function recentAlerts(string $deviceUuid): JsonResponse
+    public function recentAlerts(Request $request, string $deviceUuid): JsonResponse
     {
         if (! Str::isUuid($deviceUuid)) {
             return response()->json(['message' => 'Format device_uuid tidak valid.'], 422);
         }
 
         $uuid = strtolower($deviceUuid);
+
+        if (! $this->tokenMatches($request, DeviceSubscription::find($uuid))) {
+            return $this->forbidden();
+        }
 
         // Catat aktivitas perangkat jika terdaftar
         DeviceSubscription::where('device_uuid', $uuid)->update(['last_seen_at' => now()]);
@@ -106,5 +127,17 @@ class DeviceSubscriptionController extends Controller
             'window_minutes' => 30,
             'alerts' => $alerts,
         ]);
+    }
+
+    private function tokenMatches(Request $request, ?DeviceSubscription $subscription): bool
+    {
+        $hash = $subscription?->access_token_hash;
+
+        return ! $hash || hash_equals($hash, hash('sha256', (string) $request->bearerToken()));
+    }
+
+    private function forbidden(): JsonResponse
+    {
+        return response()->json(['message' => 'Token perangkat tidak cocok.'], 403);
     }
 }
