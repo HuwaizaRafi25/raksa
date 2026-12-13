@@ -385,6 +385,10 @@ class MagmaSyncService
             $externalId = (string) $row['id'];
             // QUIRK #5: Koordinat bisa null — tetap simpan laporan, hanya skip di peta
             $coords = $this->sanitizeCoords($row['latitude'] ?? null, $row['longitude'] ?? null);
+            // Koordinat di luar Indonesia ditolak my-location (422). Laporannya tetap disimpan tanpa zona.
+            if ($coords !== null && ($coords['lat'] < -11.5 || $coords['lat'] > 6.5 || $coords['lon'] < 94.5 || $coords['lon'] > 141.5)) {
+                $coords = null;
+            }
 
             // QUIRK #6: Lengkapi tingkat kerentanan ZKGT via my-location jika koordinat valid
             $zkgtLevel = null;
