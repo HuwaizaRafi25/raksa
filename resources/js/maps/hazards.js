@@ -15,6 +15,8 @@ const GROUPS = {
     longsor: ['gerakan-tanah'],
 };
 const empty = collection([]);
+// Semua bidang dan garis di bawah nama tempat. Di peta 3D, bidang yang berselang-seling dengan nama digambar dua kali.
+const BELOW_NAMES = 'nama-laut-jauh';
 
 /** Semua lapisan bahaya RAKSA di atas peta dasar. */
 export class HazardLayers {
@@ -27,15 +29,15 @@ export class HazardLayers {
         for (const id of ['gunung', 'kejadian', 'zona', 'radius', 'abu', 'petak', 'lokasi']) map.addSource(id, { type: 'geojson', data: empty });
 
         const paint = hazardPaint(theme());
-        map.addLayer({ id: 'petak', type: 'fill', source: 'petak', paint: { 'fill-color': ['match', ['get', 'level'], ...Object.entries(ZONE_COLORS).flatMap(([level, color]) => [Number(level), color]), '#9AA8B0'], 'fill-opacity': ['case', ['==', ['get', 'level'], 0], 0.25, 0.72], 'fill-outline-color': '#FFFFFF' } }, 'nama-laut-jauh');
+        map.addLayer({ id: 'petak', type: 'fill', source: 'petak', paint: { 'fill-color': ['match', ['get', 'level'], ...Object.entries(ZONE_COLORS).flatMap(([level, color]) => [Number(level), color]), '#9AA8B0'], 'fill-opacity': ['case', ['==', ['get', 'level'], 0], 0.25, 0.72], 'fill-outline-color': '#FFFFFF' } }, BELOW_NAMES);
         map.addLayer({ id: 'petak-angka', type: 'symbol', source: 'petak', minzoom: 9.5, layout: { 'text-field': ['case', ['<', ['get', 'level'], 0], '?', ['to-string', ['get', 'level']]], 'text-font': ['noto-bold'], 'text-size': 13 }, paint: { 'text-color': '#10242F', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
-        map.addLayer({ id: 'abu-isi', type: 'fill', source: 'abu', paint: { ...paint['abu-isi'], 'fill-opacity': 0.3 } });
-        map.addLayer({ id: 'abu-garis', type: 'line', source: 'abu', paint: { ...paint['abu-garis'], 'line-width': 1.4, 'line-dasharray': [2, 2] } });
-        map.addLayer({ id: 'radius-isi', type: 'fill', source: 'radius', paint: { 'fill-color': '#D55E00', 'fill-opacity': 0.08 } });
-        map.addLayer({ id: 'radius-garis', type: 'line', source: 'radius', paint: { 'line-color': '#B34E00', 'line-width': 2, 'line-dasharray': [3, 2] } });
-        map.addLayer({ id: 'zona-isi', type: 'fill', source: 'zona', paint: { 'fill-color': '#A3123A', 'fill-opacity': 0.16 } });
-        map.addLayer({ id: 'zona-arsir', type: 'fill', source: 'zona', minzoom: 8, paint: { 'fill-pattern': 'arsir', 'fill-opacity': 0.55 } });
-        map.addLayer({ id: 'zona-garis', type: 'line', source: 'zona', paint: { 'line-color': '#A3123A', 'line-width': 1.8 } });
+        map.addLayer({ id: 'abu-isi', type: 'fill', source: 'abu', paint: { ...paint['abu-isi'], 'fill-opacity': 0.3 } }, BELOW_NAMES);
+        map.addLayer({ id: 'abu-garis', type: 'line', source: 'abu', paint: { ...paint['abu-garis'], 'line-width': 1.4, 'line-dasharray': [2, 2] } }, BELOW_NAMES);
+        map.addLayer({ id: 'radius-isi', type: 'fill', source: 'radius', paint: { 'fill-color': '#D55E00', 'fill-opacity': 0.08 } }, BELOW_NAMES);
+        map.addLayer({ id: 'radius-garis', type: 'line', source: 'radius', paint: { 'line-color': '#B34E00', 'line-width': 2, 'line-dasharray': [3, 2] } }, BELOW_NAMES);
+        map.addLayer({ id: 'zona-isi', type: 'fill', source: 'zona', paint: { 'fill-color': '#A3123A', 'fill-opacity': 0.16 } }, BELOW_NAMES);
+        map.addLayer({ id: 'zona-arsir', type: 'fill', source: 'zona', minzoom: 8, paint: { 'fill-pattern': 'arsir', 'fill-opacity': 0.55 } }, BELOW_NAMES);
+        map.addLayer({ id: 'zona-garis', type: 'line', source: 'zona', paint: { 'line-color': '#A3123A', 'line-width': 1.8 } }, BELOW_NAMES);
         map.addLayer({
             id: 'gempa', type: 'circle', source: 'kejadian', filter: ['==', ['get', 'type'], 'gempa'], layout: { 'circle-sort-key': ['get', 'magnitude'] },
             paint: {

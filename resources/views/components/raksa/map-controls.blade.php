@@ -21,7 +21,7 @@
                 <label class="base-option"><input type="radio" name="peta-dasar" value="{{ $key }}" data-basemap @checked($key === 'raksa')><img src="{{ $image }}" alt="" loading="lazy" width="112" height="64"><span>{{ $name }}</span></label>
                 @endforeach
             </div>
-            <label class="switch-row"><span>Gunung dan lembah 3D<small>Putar dengan klik kanan atau dua jari</small></span><input type="checkbox" role="switch" data-3d></label>
+            <label class="switch-row"><span>Gunung dan lembah 3D<small>Klik kanan lalu geser, atau dua jari</small></span><input type="checkbox" role="switch" data-3d></label>
         </fieldset>
         <fieldset data-onboarding="wind">
             <legend>Angin sekarang</legend>
@@ -75,5 +75,14 @@
         <button type="button" class="map-btn" data-map-in><x-raksa.icon name="plus" class="size-5" /><span class="raksa-sr-only">Perbesar</span></button>
         <button type="button" class="map-btn" data-map-out><x-raksa.icon name="minus" class="size-5" /><span class="raksa-sr-only">Perkecil</span></button>
     </div>
+</div>
+{{-- Kamera 3D, lihat resources/js/maps/camera.js. --}}
+<div class="map-cam" data-cam role="group" aria-label="Kamera 3D" hidden>
+    <button type="button" class="cam-pad" data-cam-pad aria-label="Putar dan miringkan kamera. Geser, atau pakai tombol panah. Ketuk untuk menghadap utara."><i data-cam-needle aria-hidden="true"><b>U</b></i></button>
+    <p data-cam-text>Menghadap utara</p>
+    <div class="raksa-seg" role="group" aria-label="Kemiringan">
+        @foreach ([0 => 'Atas', 55 => 'Miring', 80 => 'Datar'] as $pitch => $name)<button type="button" data-cam-tilt="{{ $pitch }}" aria-pressed="false">{{ $name }}</button>@endforeach
+    </div>
+    <button type="button" class="cam-spin" data-cam-spin aria-pressed="false"><x-raksa.icon name="rotate-ccw" class="size-4" />Kelilingi</button>
 </div>
 <button type="button" class="map-btn map-solo-exit" data-map-solo-exit hidden><x-raksa.icon name="minimize" class="size-5" />Tampilkan menu</button>

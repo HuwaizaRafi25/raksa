@@ -1,4 +1,5 @@
 import { el, timestamp } from '../dashboard/api.js';
+import { mountCamera } from './camera.js';
 import { KRB_LAYERS } from './official.js';
 
 const KEY = 'raksa.peta.v1';
@@ -14,6 +15,7 @@ export function mountControls(root, base) {
     const $ = selector => root.querySelector(selector), all = selector => [...root.querySelectorAll(selector)];
     const { map } = base, state = { basemap: 'raksa', tiga: false, krb: null, pekat: 72, garis: {}, angin: '', ...read() };
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch { /* Pilihan tetap berlaku di halaman ini. */ } };
+    const camera = mountCamera($('[data-cam]'), base.camera);
     let layers = null;
 
     function paintKrb() {
@@ -50,7 +52,7 @@ export function mountControls(root, base) {
 
     function set3d(on) {
         state.tiga = on; save(); base.set3d(on);
-        $('[data-3d]').checked = on; $('[data-map-3d]').setAttribute('aria-pressed', String(on));
+        $('[data-3d]').checked = on; $('[data-map-3d]').setAttribute('aria-pressed', String(on)); camera.show(on);
     }
 
     /* ---------- Peta penuh ---------- */

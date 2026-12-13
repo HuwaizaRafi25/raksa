@@ -1,7 +1,9 @@
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { hazardPaint, MAP_THEME } from './palette.js';
+import { Camera3d } from './camera.js';
 import { INDONESIA, RubberBand } from './view.js';
+import { exaggeration, setRelief, sharpness, tuneTerrain } from './terrain.js';
 
 // Garis kasar mengelilingi Indonesia, hanya untuk menyaring nama tempat negara tetangga.
 const LABEL_AREA = { type: 'Polygon', coordinates: [[[94, 6.4], [97.8, 5.8], [99.6, 3.9], [100.6, 2.95], [101.3, 2.3], [102.2, 1.85], [102.9, 1.5], [103.45, 1.17], [104.2, 1.21], [104.8, 1.6], [105, 4.3], [107.5, 5.3], [109.1, 5], [109.3, 2.6], [109.66, 2.08], [109.55, 1.75], [110.05, 1.2], [110.6, 0.88], [111.4, 1.02], [112.1, 1.42], [113, 1.48], [114, 1.48], [114.75, 2.15], [115.1, 2.75], [115.55, 3.2], [115.65, 4.1], [115.95, 4.35], [117, 4.33], [117.6, 4.17], [119.5, 4], [124.5, 4.3], [126.3, 5.8], [127.2, 5.8], [128.6, 3.5], [132, 1.5], [135, 1], [141, -1.6], [141, -6.3], [140.86, -6.7], [141, -7], [141, -9.6], [134, -9.3], [129.5, -8.9], [127.5, -8.22], [126, -8.02], [125.3, -8.3], [125.02, -8.6], [124.93, -8.95], [125.12, -9.4], [125, -9.8], [124.2, -11.1], [121, -11.6], [112, -9.5], [104, -8.5], [100, -5], [95, -0.5], [94, 6.4]]] };
@@ -108,7 +110,6 @@ function baseStyle(c) {
 // Peta gambar dari luar selalu terang; di tema gelap diredupkan supaya tidak menyilaukan.
 const dim = () => ({ 'raster-brightness-max': isDark() ? 0.72 : 1, 'raster-saturation': isDark() ? -0.25 : 0 });
 const reliefPaint = c => ({ 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 7, 0, 8.4, 0.4, 12, 0.32], 'hillshade-shadow-color': c.shade, 'hillshade-highlight-color': c.shine, 'hillshade-accent-color': c.slope });
-const exaggeration = zoom => (zoom < 6 ? 7 : zoom < 8 ? 4 : zoom < 10 ? 2 : 1.35);
 
 /** Peta dasar RAKSA: muncul dari berkas sendiri, hanya Indonesia, dan berganti warna mengikuti tema. */
 export class Basemap {
@@ -120,10 +121,10 @@ export class Basemap {
         this.map = new maplibregl.Map({
             container, style: baseStyle(theme()),
             bounds: [[west, south], [east, north]], fitBoundsOptions: { padding: this.padding() },
-            maxZoom: 17, maxPitch: 72, renderWorldCopies: false, transformConstrain: band.constrain,
-            dragRotate: false, pitchWithRotate: false, fadeDuration: 120, maxTileCacheZoomLevels: 6, refreshExpiredTiles: false,
+            maxZoom: 17, maxPitch: 84, renderWorldCopies: false, transformConstrain: band.constrain,
+            dragRotate: false, fadeDuration: 120, maxTileCacheZoomLevels: 6, refreshExpiredTiles: false,
             // Layar rapat tetap tajam, tetapi GPU ponsel murah tidak dipaksa menggambar 3x lipat.
-            pixelRatio: Math.min(window.devicePixelRatio || 1, window.matchMedia('(pointer: coarse)').matches ? 1.75 : 2),
+            pixelRatio: sharpness(false),
             attributionControl: false,
         });
         const { map } = this;
@@ -137,7 +138,8 @@ export class Basemap {
             this.ready = true; this.hillshade();
             fetch('/data/kota.json').then(r => r.json()).then(rows => map.getSource('kota')?.setData({ type: 'FeatureCollection', features: rows.map(([city, lat, lon]) => pointOf(city, lon, lat, MAJOR.includes(city) ? MAJOR.indexOf(city) : 50)) })).catch(() => { /* Nama kota muncul setelah diperbesar. */ });
         });
-        map.on('zoomend', () => { if (this.is3d) this.map.setTerrain({ source: 'dem-3d', exaggeration: exaggeration(map.getZoom()) }); });
+        map.on('zoomend', () => { if (this.is3d) setRelief(map, exaggeration(map.getZoom())); });
+        this.camera = new Camera3d(map, container, motion);
         this.observer = new MutationObserver(() => this.applyTheme());
         this.observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         this.resizer = new ResizeObserver(() => map.resize());
@@ -188,20 +190,21 @@ export class Basemap {
         this.map.setSky({ 'sky-color': c.sky, 'horizon-color': c.horizon, 'fog-color': c.horizon, 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 });
     }
 
-    /** Gunung dan lembah berdiri. Peta bisa diputar dan dimiringkan dengan klik kanan atau dua jari. */
+    /** Gunung dan lembah berdiri. Kamera bebas berputar dan miring: klik kanan, dua jari, atau kendali kamera. */
     set3d(on) {
         const { map } = this;
         if (on === this.is3d) return;
         this.is3d = on;
         if (on) {
             if (!map.getSource('dem-3d')) map.addSource('dem-3d', { ...DEM, attribution: '' });
+            map.setPixelRatio(sharpness(true));
             map.setTerrain({ source: 'dem-3d', exaggeration: exaggeration(map.getZoom()) });
-            this.sky(); map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable();
+            tuneTerrain(map); this.camera.start(); this.sky(); map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable();
             map.easeTo({ pitch: map.getZoom() < 6 ? 42 : 62, bearing: map.getZoom() < 6 ? 0 : -18, duration: motion(900) });
         } else {
-            map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable();
+            this.camera.stop(); map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable();
             map.easeTo({ pitch: 0, bearing: 0, duration: motion(600) });
-            map.once('moveend', () => { if (!this.is3d) { map.setTerrain(null); map.setSky(null); } });
+            map.once('moveend', () => { if (!this.is3d) { map.setTerrain(null); map.setSky(null); map.setPixelRatio(sharpness(false)); } });
         }
     }
 
@@ -220,7 +223,7 @@ export class Basemap {
         this.fit([[west, south], [east, north]], { padding: 0, duration: motion(600), ...options });
     }
 
-    destroy() { this.observer.disconnect(); this.resizer.disconnect(); this.map.remove(); }
+    destroy() { this.camera.stop(); this.observer.disconnect(); this.resizer.disconnect(); this.map.remove(); }
 }
 
 export const motion = ms => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms);
