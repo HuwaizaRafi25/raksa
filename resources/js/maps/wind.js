@@ -1,7 +1,7 @@
 import { request } from '../dashboard/api.js';
-import { isDark } from './basemap.js';
+import { isDark, maplibregl } from './basemap.js';
 
-const COUNT = 900, LIFE = 70, FRAME_MS = 33;
+const COUNT = 1100, LIFE = 70, FRAME_MS = 33;
 
 /** Angin di satu titik dari kisi: [timur, utara] dalam m/detik, rata-rata berbobot empat titik terdekat. */
 export function sampleWind(grid, level, lon, lat) {
@@ -47,14 +47,17 @@ export class WindLayer {
     size() { const box = this.map.getContainer(); this.canvas.width = box.clientWidth; this.canvas.height = box.clientHeight; }
     clear() { this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); }
 
+    // Lewat `transform`, bukan map.project/unproject: di peta 3D keduanya membaca balik GPU untuk setiap garis.
     spawn(p) {
-        const at = this.map.unproject([Math.random() * this.canvas.width, Math.random() * this.canvas.height]);
+        const at = this.map.transform.screenPointToLocation(new maplibregl.Point(Math.random() * this.canvas.width, this.top + Math.random() * (this.canvas.height - this.top)));
         p.lon = at.lng; p.lat = at.lat; p.age = Math.random() * LIFE; p.x = null;
         return p;
     }
     rim({ lon, lat }) { const g = this.grid; return Math.min(lon - g.west, g.west + (g.columns - 1) * g.step - lon, g.north - lat, lat - g.north + (g.rows - 1) * g.step) / g.step + 0.05; }
     seed() {
-        const amount = Math.min(COUNT, Math.round(this.canvas.width * this.canvas.height / 1500));
+        // Di atas cakrawala tidak ada peta, jadi tidak ada garis yang disebar di sana.
+        this.top = this.canvas.height * Math.max(0, Math.min(0.6, (this.map.getPitch() - 58) / 45));
+        const amount = Math.min(this.map.getTerrain() ? COUNT / 2 : COUNT, Math.round(this.canvas.width * this.canvas.height / 1500));
         this.particles = Array.from({ length: amount }, () => this.spawn({}));
         if (this.still.matches) { for (let i = 0; i < 22; i++) this.step(false); cancelAnimationFrame(this.frame); }
     }
@@ -79,7 +82,7 @@ export class WindLayer {
             // Makin dekat tepi data makin jarang, supaya tidak berhenti di satu garis lurus.
             if (!wind || Math.random() > this.rim(p) * 3) { this.spawn(p); p.age = 0; continue; }
             p.lon += wind[0] * scale; p.lat += wind[1] * scale;
-            const { x, y } = map.project([p.lon, p.lat]);
+            const { x, y } = map.transform.locationToScreenPoint(new maplibregl.LngLat(p.lon, p.lat));
             if (p.x !== null) bins[Math.min(2, Math.floor(Math.hypot(...wind) / 6))].push(p.x, p.y, x, y);
             p.x = x; p.y = y;
         }

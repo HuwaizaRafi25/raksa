@@ -101,16 +101,25 @@ class OfficialSourceTest extends TestCase
 
     public function test_wind_field_points_where_the_wind_goes(): void
     {
-        $point = ['hourly' => ['time' => ['2026-12-13T03:00']]];
+        $this->travelTo('2026-12-13 04:20:00');
+        $point = ['hourly' => ['time' => ['2026-12-13T03:00', '2026-12-13T04:00']]];
         foreach (['10m', '850hPa', '500hPa', '250hPa'] as $level) {
-            $point['hourly'] += ["wind_speed_{$level}" => [10], "wind_direction_{$level}" => [270]];
+            $point['hourly'] += ["wind_speed_{$level}" => [99, 10], "wind_direction_{$level}" => [0, 270]];
         }
-        Http::fake(['*' => Http::response(array_fill(0, 120, $point))]);
+        Http::fake(['*' => Http::response(array_fill(0, 360, $point))]);
 
-        $grid = $this->getJson('/api/v1/raksa/wind-field')->assertOk()->json('grid');
+        $grid = $this->getJson('/api/v1/raksa/wind-field')->assertOk()->assertJsonPath('time', '2026-12-13T04:00:00Z')->json('grid');
 
         $this->assertEqualsWithDelta(10.0, $grid['levels']['10m']['u'][0], 0.01);
         $this->assertEqualsWithDelta(0.0, $grid['levels']['10m']['v'][0], 0.01);
+    }
+
+    public function test_outdated_wind_forecast_is_not_shown_as_current_wind(): void
+    {
+        $this->travelTo('2026-12-13 09:00:00');
+        Http::fake(['*' => Http::response(array_fill(0, 360, ['hourly' => ['time' => ['2026-12-13T03:00']]]))]);
+
+        $this->getJson('/api/v1/raksa/wind-field')->assertStatus(503);
     }
 
     public function test_incomplete_wind_field_is_unavailable_instead_of_shifted(): void
