@@ -69,8 +69,8 @@ class ExplainController extends Controller
         $result = $this->explainer->explain(
             title: $event->title,
             officialStatus: $event->severity_code,
-            sourceText: $event->summary_text ?? $event->title,
-            recommendationText: $event->recommendation_text,
+            sourceText: mb_substr(strip_tags((string) ($event->summary_text ?? $event->title)), 0, 6000),
+            recommendationText: $event->recommendation_text !== null ? mb_substr(strip_tags($event->recommendation_text), 0, 4000) : null,
             audience: $audience,
             officialSource: $event->source_label
         );

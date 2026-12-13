@@ -222,7 +222,7 @@ class GroundedExplainerService
         }
 
         $lower = mb_strtolower($combinedText);
-        if (count($actions) < 3 && (str_contains($lower, 'abu') || str_contains($lower, 'erupsi') || str_contains($lower, 'vona'))) {
+        if (count($actions) < 3 && (preg_match('/\babu\b/u', $lower) === 1 || str_contains($lower, 'erupsi') || str_contains($lower, 'vona'))) {
             $actions[] = 'Gunakan masker N95/kain lembap dan kacamata pelindung bila terjadi hujan abu, serta tutup tandon air.';
         }
         if (count($actions) < 3 && (str_contains($lower, 'lahar') || str_contains($lower, 'sungai') || str_contains($lower, 'longsor'))) {
@@ -235,7 +235,7 @@ class GroundedExplainerService
         $defaults = [
             'Tetap tenang dan ikuti arahan resmi dari PVMBG (MAGMA Indonesia), BMKG, serta BPBD setempat.',
             'Jangan menyebarkan informasi atau video yang belum diverifikasi di Ruang Cek Fakta resmi.',
-            'Siapkan tas siaga keluarga dan pastikan Paspor Siaga Saku dapat diakses meski tanpa sinyal.',
+            'Siapkan tas siaga dan simpan rencana di Siaga keluarga, supaya bisa dibuka tanpa sinyal.',
         ];
 
         foreach ($defaults as $d) {
