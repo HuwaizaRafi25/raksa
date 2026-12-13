@@ -1,233 +1,65 @@
-/* ==========================================================================
-   RAKSA — PHASE 06: PUSAT EDUKASI INKLUSIF (KAMUS GEOLOGI & KUIS 60 DETIK)
-   Memanfaatkan seluruh token tema & kontras tinggi dari resources/css/app.css
-   ========================================================================== */
+/* Panduan: satu bahaya per layar, "saat kejadian" selalu paling menonjol. */
+.guide { display: grid; gap: 1.5rem; }
+.guide > * { min-width: 0; }
+.guide-menu { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.guide-menu a { display: flex; align-items: center; min-height: 2.75rem; padding-inline: 1rem; border: 1px solid var(--raksa-border); border-radius: 99rem; color: var(--raksa-text-primary); font-weight: 600; text-decoration: none; background: var(--raksa-surface); }
+.guide-menu a:hover { border-color: var(--raksa-border-strong); }
+.guide-menu a[aria-current] { border-color: var(--raksa-primary-bg); background: var(--raksa-primary-bg); color: var(--raksa-primary-text); }
 
-.raksa-edu-stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--raksa-section-gap);
+.guide-name { color: var(--raksa-text-secondary); font-size: 1.125rem; font-weight: 600; letter-spacing: 0; }
+.guide-motto { max-width: 24ch; margin-top: 0.25rem; font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.375rem); font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.guide-during { display: grid; margin-top: 1.5rem; overflow: hidden; border-radius: var(--raksa-radius-lg); background: var(--raksa-deep); color: var(--raksa-deep-text); }
+.guide-during > div { padding: 1.5rem; }
+.guide-during h3 { margin-bottom: 1rem; font-size: 1.25rem; }
+.guide-during .raksa-steps { gap: 1rem; font-size: 1.1875rem; line-height: 1.4; }
+.guide-during .raksa-steps li::before { background: #FFFFFF; color: #07395A; }
+.guide-during img { width: 100%; height: 100%; max-height: 22rem; object-fit: cover; background: #EAF4F9; }
+.guide-around { display: grid; gap: 1.5rem 3rem; margin-top: 2rem; }
+.guide-around h3 { padding-bottom: 0.5rem; border-bottom: 2px solid var(--raksa-text-primary); }
+.guide-around li { padding-block: 0.625rem; border-bottom: 1px solid var(--raksa-border); }
+.guide-more { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.75rem; }
+
+.guide-bag { display: grid; gap: 2rem; margin-top: 1.5rem; }
+.guide-bag legend { margin-bottom: 0.5rem; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.guide-bag label { display: flex; align-items: center; gap: 0.875rem; min-height: 3rem; border-bottom: 1px solid var(--raksa-border); }
+.guide-bag input { flex: none; width: 1.375rem; height: 1.375rem; }
+.guide-bag input:checked + span { color: var(--raksa-text-secondary); text-decoration: line-through; }
+.guide-bag img { width: 100%; height: auto; border-radius: var(--raksa-radius-lg); }
+
+[data-edu-quiz-root] { margin-top: 1.25rem; }
+.quiz { display: grid; gap: 1.5rem; }
+.quiz img { width: 100%; height: auto; border-radius: var(--raksa-radius-lg); }
+.quiz h3 { margin-block: 0.25rem 0.5rem; font-size: 1.375rem; }
+.quiz h3:focus { outline: none; }
+.quiz-ask { margin-top: 0.75rem; font-weight: 650; }
+.quiz-clock:not(:empty) { margin-top: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.quiz-options { display: grid; gap: 0.625rem; margin-top: 1rem; }
+.quiz-options button { padding: 0.875rem 1.125rem; border: 1.5px solid var(--raksa-border-strong); border-radius: var(--raksa-radius-lg); background: var(--raksa-surface); color: inherit; text-align: left; }
+.quiz-options button:hover:not(:disabled) { border-color: var(--raksa-accent-bg); background: var(--raksa-surface-secondary); }
+.quiz-options [data-result="right"] { border: 3px solid #0072B2; font-weight: 650; }
+.quiz-options [data-result="right"]::before { content: 'Paling aman. '; }
+.quiz-options [data-result="wrong"] { border: 2px dashed #D55E00; }
+.quiz-options [data-result="wrong"]::before { content: 'Pilihanmu. '; font-weight: 650; }
+
+.level-section > h3 { padding-bottom: 0.5rem; border-bottom: 2px solid var(--raksa-text-primary); font-size: 1.125rem; }
+.term { max-width: 46rem; padding-block: 1.125rem; border-bottom: 1px solid var(--raksa-border); }
+.term dt { font-size: 1.125rem; font-weight: 700; }
+.term dd { margin-top: 0.25rem; }
+.term-use { padding-left: 0.875rem; border-left: 3px solid var(--raksa-accent-bg); }
+
+@media (min-width: 48rem) {
+    .guide-during { grid-template-columns: 1fr 1fr; }
+    .guide-during > div { padding: 2rem; }
+    .guide-during img { max-height: none; }
+    .guide-around { grid-template-columns: 1fr 1fr; }
+    .guide-bag { grid-template-columns: 1fr 1fr; align-items: start; }
+    .quiz { grid-template-columns: 2fr 3fr; align-items: start; }
 }
-
-.raksa-edu-speech-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--raksa-border);
-    border-radius: var(--raksa-radius-md);
-    background-color: var(--raksa-surface);
-}
-
-/* Grid 6 Panduan Cepat & Ilustrasi Baseline */
-.raksa-edu-guide-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-}
-
-@media (min-width: 40rem) {
-    .raksa-edu-guide-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 @media (min-width: 64rem) {
-    .raksa-edu-guide-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-/* Kamus Geologi Klik-Langsung */
-.raksa-edu-glossary-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
-}
-
-@media (min-width: 64rem) {
-    .raksa-edu-glossary-layout {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    }
-}
-
-.raksa-edu-chip-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.raksa-edu-chip {
-    min-height: var(--raksa-touch-min);
-    padding: 0.375rem 0.875rem;
-    border: 1px solid var(--raksa-border-strong);
-    border-radius: var(--raksa-radius-md);
-    background-color: var(--raksa-surface);
-    color: var(--raksa-text-secondary);
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color var(--raksa-transition), color var(--raksa-transition), border-color var(--raksa-transition);
-}
-
-.raksa-edu-chip:hover {
-    background-color: var(--raksa-surface-secondary);
-    color: var(--raksa-text-primary);
-}
-
-.raksa-edu-chip[aria-pressed="true"] {
-    background-color: var(--raksa-primary-bg);
-    color: var(--raksa-primary-text);
-    border-color: var(--raksa-primary-bg);
-}
-
-.raksa-edu-term-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.raksa-edu-term-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-height: var(--raksa-touch-min);
-    padding: 0.5rem 0.875rem;
-    border: 1px solid var(--raksa-border-strong);
-    border-radius: var(--raksa-radius-md);
-    background-color: var(--raksa-surface);
-    color: var(--raksa-text-primary);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color var(--raksa-transition), border-color var(--raksa-transition);
-}
-
-.raksa-edu-term-btn:hover {
-    background-color: var(--raksa-surface-secondary);
-}
-
-.raksa-edu-term-btn[aria-pressed="true"] {
-    background-color: var(--raksa-primary-bg);
-    color: var(--raksa-primary-text);
-    border-color: var(--raksa-primary-bg);
-}
-
-.raksa-edu-detail-box {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1.125rem;
-    border: 1px solid var(--raksa-border-strong);
-    border-left: 4px solid var(--raksa-info-border);
-    border-radius: var(--raksa-radius-md);
-    background-color: var(--raksa-surface-secondary);
-}
-
-/* Kuis Keputusan 60 Detik */
-.raksa-edu-sim-banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.625rem 0.875rem;
-    border: 1.5px dashed var(--raksa-info-border);
-    border-radius: var(--raksa-radius-md);
-    background-color: var(--raksa-info-bg);
-    color: var(--raksa-info-text);
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-.raksa-edu-quiz-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-    align-items: start;
-}
-
-@media (min-width: 56rem) {
-    .raksa-edu-quiz-grid {
-        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    }
-}
-
-.raksa-edu-timer-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--raksa-border);
-    border-radius: var(--raksa-radius-md);
-    background-color: var(--raksa-surface-secondary);
-}
-
-.raksa-edu-timer-value {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 1.125rem;
-    font-weight: 700;
-}
-
-.raksa-edu-option-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-}
-
-.raksa-edu-option-btn {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    width: 100%;
-    min-height: var(--raksa-touch-min);
-    padding: 0.75rem 1rem;
-    border: 1.5px solid var(--raksa-border-strong);
-    border-radius: var(--raksa-radius-md);
-    background-color: var(--raksa-surface);
-    color: var(--raksa-text-primary);
-    font-size: 0.9375rem;
-    line-height: 1.45;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color var(--raksa-transition), border-color var(--raksa-transition);
-}
-
-.raksa-edu-option-btn:hover:not(:disabled) {
-    background-color: var(--raksa-surface-secondary);
-}
-
-.raksa-edu-option-btn.is-correct {
-    background-color: var(--raksa-level-1-bg);
-    color: var(--raksa-level-1-text);
-    border-color: var(--raksa-level-1-border);
-    font-weight: 600;
-}
-
-.raksa-edu-option-btn.is-wrong {
-    background-color: var(--raksa-warning-bg);
-    color: var(--raksa-warning-text);
-    border-color: var(--raksa-level-3-border);
-    border-style: dashed;
-}
-
-.raksa-edu-option-code {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.75rem;
-    height: 1.75rem;
-    border: 1px solid currentColor;
-    border-radius: var(--raksa-radius-sm);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    flex-shrink: 0;
+    .guide { grid-template-columns: 13rem minmax(0, 1fr); gap: 4rem; }
+    .guide-menu { position: sticky; top: calc(var(--raksa-header-height) + 1.5rem); align-self: start; flex-direction: column; flex-wrap: nowrap; gap: 0.125rem; }
+    .guide-menu a { border-color: transparent; background: transparent; }
+    .guide-menu a:hover { background: var(--raksa-surface-secondary); }
+    .guide-menu a[aria-current] { background: var(--raksa-primary-bg); }
+    .guide-menu-tool:not(.guide-menu-tool + *) { margin-top: 1rem; }
 }
