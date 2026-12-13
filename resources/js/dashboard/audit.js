@@ -28,16 +28,19 @@ export function zoneLevel(key, zone) {
     return label.includes('tinggi') ? 4 : null;
 }
 
+// Sumber masih menulis "Gempabumi" dan "Gunungapi"; ejaan bakunya dua kata.
+const spell = value => value?.replace(/\b(gempa|gunung)(bumi|api)\b/gi, (_, first, second) => `${first} ${/^[A-Z]{2}/.test(first) ? second.toUpperCase() : /^[A-Z]/.test(first) ? second[0].toUpperCase() + second.slice(1) : second}`) ?? null;
+
 // Ringkasan satu zona resmi; `available=false` tidak boleh dibaca sebagai "di luar kawasan rawan".
 export function describeZone(key, zone, available) {
     if (!available) return { headline: 'Data peta resmi tidak tersedia', detail: 'Periksa MAGMA Indonesia.', hazard: false };
     if (!isObject(zone)) return { headline: 'Tidak tercatat di kawasan rawan. Bukan jaminan aman.', detail: null, hazard: false };
     if (key === 'volcano_krb') {
         const roman = { 1: 'I', 2: 'II', 3: 'III' }[zone.indga];
-        return { headline: [roman ? `KRB ${roman}` : 'Kawasan rawan bencana', text(zone.namobj)].filter(Boolean).join(', '), detail: text(zone.remark), hazard: true };
+        return { headline: [roman ? `KRB ${roman}` : 'Kawasan rawan bencana', spell(text(zone.namobj))].filter(Boolean).join(', '), detail: spell(text(zone.remark)), hazard: true };
     }
     if (key === 'ground_movement_zkgt') return { headline: text(zone.unsur) ?? 'Tercatat, tingkat tidak disebutkan', detail: text(zone.keterangan), hazard: true };
-    return { headline: text(zone.kelas) ?? text(zone.unsur) ?? 'Tercatat di kawasan rawan', detail: text(zone.namobj) ?? text(zone.remark), hazard: true };
+    return { headline: spell(text(zone.kelas) ?? text(zone.unsur)) ?? 'Tercatat di kawasan rawan', detail: spell(text(zone.namobj) ?? text(zone.remark)), hazard: true };
 }
 
 /** Bahaya dengan tingkat tertinggi di titik ini: yang paling perlu dibandingkan dengan sekitar. */

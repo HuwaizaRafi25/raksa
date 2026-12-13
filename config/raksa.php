@@ -4,6 +4,9 @@ return [
     // true = tampilkan data server tiruan (MAGMA_BASE_URL selain alamat resmi) dengan tanda data contoh.
     'demo' => (bool) env('RAKSA_DEMO', false),
 
+    // Alamat simulasi bencana di server tiruan. Kosong = mati. Hanya sampai ke HP yang memilih ikut simulasi.
+    'drill_url' => (string) env('RAKSA_DRILL_URL', ''),
+
     'magma' => [
         // Endpoint publik resmi PVMBG: kerawanan titik, CAP, dan ubin peta. Tidak perlu login.
         'public_base_url' => rtrim((string) env('MAGMA_PUBLIC_BASE_URL', 'https://vsi.esdm.go.id/data'), '/'),

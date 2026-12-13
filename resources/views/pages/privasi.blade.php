@@ -14,9 +14,9 @@
         <h2>Saat kamu memakai Tanya RAKSA</h2>
         <p>Pertanyaanmu dikirim ke server RAKSA untuk dijawab, tetapi tidak disimpan. Riwayat percakapan hanya ada di tab yang sedang terbuka dan hilang saat tab ditutup.@if (config('raksa.llm.api_url')) Pertanyaan yang sulit dibaca ikut dikirim ke model bahasa, setelah nomor telepon dan alamat surel dibuang.@endif</p>
         <h2>Saat kamu membuka peta</h2>
-        <p>Gambar peta diunduh langsung dari OpenFreeMap, Terrain Tiles di AWS, dan OpenTopoMap bila dinyalakan. Mereka dapat melihat alamat internetmu dan daerah peta yang kamu buka.</p>
+        <p>Gambar peta diunduh langsung dari OpenFreeMap, Mapterhorn, Terrain Tiles di AWS, Esri, OpenStreetMap, dan OpenTopoMap. Mereka dapat melihat alamat internetmu dan daerah peta yang kamu buka.</p>
         <h2>Pemberitahuan dan aplikasi Android</h2>
-        <p>Bila dinyalakan, server menyimpan kode acak perangkat, koordinat tempat keluarga tanpa nama, batas peringatan, dan waktu terakhir aktif. Data dihapus saat pemberitahuan dimatikan. Perangkat yang lama tidak aktif belum dihapus otomatis.</p>
+        <p>Bila dinyalakan, server menyimpan kode acak perangkat, koordinat tempat keluarga tanpa nama, pilihan ikut simulasi, dan waktu terakhir aktif. Data dihapus saat pemberitahuan dimatikan. Perangkat yang lama tidak aktif belum dihapus otomatis.</p>
         <h2>Tautan dan kode QR</h2>
         <p>Tautan rapor berisi koordinat. Kode QR rencana keluarga tidak dikunci. Bagikan hanya kepada orang yang kamu percaya.</p>
     </div>

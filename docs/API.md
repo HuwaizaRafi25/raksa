@@ -25,7 +25,7 @@ Respons data menyertakan blok `freshness` (`state`: `LIVE`, `DEGRADED`, `EXPIRED
 | GET | `/sitrep/{domain}/{id}?format=json|cap` | Ekspor laporan |
 | POST | `/devices/subscribe` | Daftar titik pantau perangkat (30 per menit) |
 | DELETE | `/devices/{uuid}` | Berhenti berlangganan dan hapus data |
-| GET | `/devices/{uuid}/recent-alerts` | Peringatan 2 jam terakhir |
+| GET | `/devices/{uuid}/recent-alerts` | Peringatan 2 jam terakhir. Dengan `?include_tests=1`, alarm uji dan simulasi 10 menit terakhir ikut dikirim |
 
 ## Token perangkat
 
@@ -35,11 +35,15 @@ Kirim `"wants_token": true` saat mendaftar untuk menerima `access_token` (hanya 
 
 | Nilai | Arti |
 |---|---|
-| `CRITICAL` | Gunung Level III/IV, VONA merah, atau gempa yang lolos ambang perangkat |
+| `CRITICAL` | Gunung Level III/IV, VONA merah, atau gempa M 5,0 ke atas di sekitar titik pantau. Ambang gempa sama untuk semua perangkat; `min_quake_mag` dari aplikasi lama diterima tetapi tidak dipakai |
 | `WARNING` | Laporan erupsi lain dalam jangkauan titik pantau |
 | `ADVISORY` | Analisis hujan-lereng RAKSA, bukan status resmi |
 
-Klien sebaiknya membunyikan sirine hanya untuk `CRITICAL`.
+Klien sebaiknya membunyikan sirene hanya untuk `CRITICAL`.
+
+## Simulasi bencana
+
+Bila `RAKSA_DRILL_URL` terisi, `php artisan raksa:simulasi` berjalan tiap menit, membaca simulasi dari server tiruan, dan mengirimnya lewat kanal yang sama dengan alarm asli. Yang menerima hanya perangkat yang mendaftar dengan `"accepts_drills": true` dan titik pantaunya berada dalam jangkauan. Pesannya ber-`domain` `test`, membawa `drill: true`, dan judulnya selalu diawali "SIMULASI:". Simulasi tidak masuk arsip, peta, maupun perhitungan alarm asli.
 
 ## Ubin peta kerawanan
 

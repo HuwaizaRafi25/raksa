@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Simulasi')
-@section('description', 'Ke mana abu terbang, sungai mana yang dilewati lahar, berapa menit tsunami tiba, dan sekuat apa gempa terasa di tempatmu.')
+@section('description', 'Ke mana abu terbang, sungai mana yang dilewati lahar, berapa menit tsunami tiba, dan sekuat apa gempa terasa di setiap kota.')
 @section('shell', 'map-shell')
 
 @php
@@ -78,16 +78,15 @@
 
         <section class="sim-result" data-onboarding="sim-result">
             <div aria-live="polite"><p data-sim-status role="status"></p><h2 data-sim-title></h2><p data-sim-text></p></div>
-            <p class="verdict" data-sim-place hidden></p>
             <table class="sim-table" data-sim-table hidden><caption></caption><tbody></tbody></table>
         </section>
-
-        <div class="now"><x-raksa.place-search label="Bagaimana di tempatmu?" /></div>
 
         @foreach ($limits as $key => [$how, $limit])
         <section class="sim-limits" data-for="{{ $key }}" hidden><h2>Cara hitung dan batasnya</h2><p>{{ $how }}</p><p><strong>Yang tidak dihitung.</strong> {{ $limit }}</p></section>
         @endforeach
-        <a class="raksa-btn raksa-btn-secondary mt-5 w-full" href="{{ route('edukasi') }}">Yang harus dilakukan saat terjadi</a>
+        @foreach (['abu' => ['erupsi', 'hujan abu'], 'lahar' => ['lahar', 'ada lahar'], 'tsunami' => ['tsunami', 'ada tsunami'], 'gempa' => ['gempa', 'gempa']] as $key => [$topic, $event])
+        <div data-for="{{ $key }}" hidden><a class="raksa-btn raksa-btn-secondary mt-5 w-full" href="{{ route('edukasi') }}#{{ $topic }}">Yang harus dilakukan saat {{ $event }}</a></div>
+        @endforeach
     </x-raksa.map-panel>
 </div>
 @endsection

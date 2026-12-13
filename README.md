@@ -73,6 +73,16 @@ Ubin peta diambil dari PVMBG saat pertama kali dilihat, lalu disimpan di `public
 php artisan raksa:peta       # mengunduh semua lapisan untuk zoom jauh, sekali saja
 ```
 
+### Simulasi bencana ke HP (opsional)
+
+Untuk merasakan alarm di HP tanpa menunggu bencana sungguhan:
+
+1. Isi `RAKSA_DRILL_URL` di `.env` dengan alamat umpan server tiruan (contoh ada di `.env.example`). Scheduler dan Reverb harus hidup.
+2. Di aplikasi RAKSA Sentinel, simpan tempat yang dijaga, lalu nyalakan Kesiapan → "Ikut simulasi".
+3. Di panel server tiruan, pilih jenis bencana dan lokasi. Alarm sampai paling lama sekitar satu menit.
+
+Setiap pesannya bertulisan SIMULASI, hanya sampai ke HP yang ikut, dan tidak tampil di web. Untuk menguji satu HP tanpa server tiruan: `php artisan raksa:test-alert {device_uuid}`.
+
 ### Model bahasa (opsional)
 
 Tanya RAKSA dan Cek kabar berjalan dengan aturan bahasa di `QuestionReader`. Bila `LLM_API_URL` dan `LLM_MODEL` diisi (API bergaya OpenAI, model open-weight; `LLM_API_KEY` hanya bila perlu), model membantu membaca pertanyaan yang belum dipahami aturan. Model tidak pernah menulis jawaban; isi jawaban selalu dari basis data. Nomor telepon dan alamat surel dibuang sebelum dikirim. Contoh dengan Ollama di server sendiri:
@@ -102,7 +112,7 @@ npm run build
 - Tanpa login MAGMA, tingkat aktivitas hanya diketahui untuk gunung yang sedang melaporkan letusan. Gunung lain ditulis "Belum diketahui", bukan Normal.
 - Nama lapisan peta nasional di `config/raksa.php` dibaca dari Portal MBG milik PVMBG, bukan dari dokumen API. Konfirmasikan pemakaiannya ke PVMBG.
 - Peta rawan tsunami baru mencakup sebagian pantai. Pantai tanpa warna belum tentu aman.
-- Ambang peringatan darurat (Level III/IV atau VONA merah) perlu disetujui pihak berwenang.
+- Ambang peringatan darurat (Level III/IV, VONA merah, atau gempa M 5,0 ke atas di sekitar titik pantau) perlu disetujui pihak berwenang.
 - Token perangkat bersifat opsional dan kanal siaran Reverb masih publik.
 - Pemberitahuan web hanya bekerja selama halaman Siaga keluarga terbuka; peta memerlukan internet.
 

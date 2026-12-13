@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Alerts;
 
-use App\Events\CriticalAlertEvent;
 use App\Models\AlertDispatch;
 use App\Models\DeviceSubscription;
 use App\Models\HazardEvent;
@@ -14,19 +13,20 @@ use App\Services\Physics\AshPlumeCalculator;
 use App\Services\Physics\RainSlopeIndexCalculator;
 use App\Services\Raksa\WeatherSnapshotService;
 use Carbon\CarbonInterface;
-use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class AlertMatcherService
 {
     private const SHORT_DISCLAIMER = 'Bukan kanal peringatan resmi PVMBG';
 
+    /** Sama untuk semua perangkat, supaya warga tidak perlu menebak angka yang aman. */
+    private const MIN_QUAKE_MAG = 5.0;
+
     public function __construct(
         private readonly AshPlumeCalculator $ashPlume,
         private readonly RainSlopeIndexCalculator $rainSlope,
         private readonly WeatherSnapshotService $weather,
-        private readonly MagmaClient $magma
+        private readonly MagmaClient $magma,
+        private readonly AlertDispatcher $dispatcher
     ) {}
 
     /**
@@ -117,15 +117,11 @@ class AlertMatcherService
                     'distance_km' => round($distance, 1),
                     'in_ash_sector' => false,
                     'ash_eta_minutes' => null,
-                    'actions_3_steps' => $this->volcanoActions($volcano, $distance, [
-                        'Siapkan masker dan tas siaga sekarang.',
-                        'Ikuti arahan evakuasi PVMBG dan BPBD setempat.',
-                        'Jauhi lembah dan bantaran sungai yang berhulu di puncak gunung.',
-                    ]),
+                    'actions_3_steps' => $this->volcanoActions($volcano, $distance, AlertSteps::LEVEL_RISE),
                     'map_url' => "{$baseUrl}/?" . http_build_query(['focus' => $volcano->code, 'lat' => round((float) $volcano->lat, 4), 'lon' => round((float) $volcano->lon, 4)]),
                 ];
 
-                if ($this->dispatchOnce($sub->device_uuid, $fingerprint, $slots, $payload)) {
+                if ($this->dispatcher->once($sub->device_uuid, $fingerprint, $slots, $payload)) {
                     $dispatched++;
                 }
             }
@@ -265,15 +261,11 @@ class AlertMatcherService
                     'distance_km' => 0.0,
                     'in_ash_sector' => false,
                     'ash_eta_minutes' => null,
-                    'actions_3_steps' => [
-                        'Waspadai potensi lahar hujan atau tanah longsor di sekitar lokasi pantau saat hujan lebat ini.',
-                        'Jauhi tebing curam, bantaran sungai berhulu gunung, dan jembatan rendah.',
-                        'Periksa tanda retakan tanah atau suara gemuruh; segera evakuasi ke area datar aman bila tampak gejala.',
-                    ],
+                    'actions_3_steps' => AlertSteps::RAIN_SLOPE,
                     'map_url' => "{$baseUrl}/?lat=" . round($lat, 5) . '&lon=' . round($lon, 5),
                 ];
 
-                if ($this->dispatchOnce($sub->device_uuid, $fingerprint, [$slot], $payload)) {
+                if ($this->dispatcher->once($sub->device_uuid, $fingerprint, [$slot], $payload)) {
                     $dispatchedCount++;
                 }
             }
@@ -387,15 +379,11 @@ class AlertMatcherService
                 'distance_km' => round($minDistance, 1),
                 'in_ash_sector' => $anyInAshSector,
                 'ash_eta_minutes' => $ashEta,
-                'actions_3_steps' => $this->volcanoActions($volcano, $minDistance, [
-                    'Bangunkan anggota keluarga dan tetap tenang.',
-                    'Kenakan masker N95/kain lembap serta tutup jendela dan tandon air.',
-                    'Jauhi lembah dan bantaran sungai yang berhulu di puncak gunung.',
-                ]),
+                'actions_3_steps' => $this->volcanoActions($volcano, $minDistance, AlertSteps::ERUPTION),
                 'map_url' => "{$baseUrl}/?{$mapQuery}",
             ];
 
-            if ($this->dispatchOnce($sub->device_uuid, $fingerprint, $payload['matched_slots'], $payload)) {
+            if ($this->dispatcher->once($sub->device_uuid, $fingerprint, $payload['matched_slots'], $payload)) {
                 $dispatched++;
             }
         }
@@ -434,12 +422,11 @@ class AlertMatcherService
         $publishedAt = $event->official_published_at ?? now();
         $dispatched = 0;
 
-        foreach ($subscriptions as $sub) {
-            $minMag = (float) ($sub->min_quake_mag ?? 5.0);
-            if (! $isTsunami && $mag < $minMag) {
-                continue;
-            }
+        if (! $isTsunami && $mag < self::MIN_QUAKE_MAG) {
+            return 0;
+        }
 
+        foreach ($subscriptions as $sub) {
             $impactRadiusKm = $isTsunami ? 350.0 : ($mag >= 6.5 ? 300.0 : 150.0);
             $watchPoints = is_array($sub->watch_points) ? $sub->watch_points : [];
             $matchedSlots = [];
@@ -464,19 +451,6 @@ class AlertMatcherService
             }
 
             sort($matchedSlots);
-            $actions = $isTsunami
-                ? [
-                    'BERPOTENSI TSUNAMI: Segera menjauh dari pantai menuju dataran tinggi tanpa menunggu air surut.',
-                    'Bangunkan seluruh keluarga dan bawa tas siaga bila langsung terjangkau.',
-                    'Pantau pembaruan resmi BMKG, PVMBG, dan BPBD setempat di tempat aman.',
-                ]
-                // Alarm datang beberapa menit sesudah gempa, jadi langkahnya dimulai dari "sesudah" pada panduan BMKG dan BNPB.
-                : [
-                    'Bila masih berguncang: merunduk, lindungi kepala, berpegangan.',
-                    'Periksa luka, lalu keluar dengan tenang. Cek kebocoran gas dan listrik.',
-                    'Waspadai gempa susulan, jangan masuk bangunan retak.',
-                ];
-
             $payload = [
                 'fingerprint' => $fingerprint,
                 'severity' => 'CRITICAL',
@@ -494,11 +468,11 @@ class AlertMatcherService
                 'distance_km' => round($minDistance, 1),
                 'in_ash_sector' => false,
                 'ash_eta_minutes' => null,
-                'actions_3_steps' => $actions,
+                'actions_3_steps' => $isTsunami ? AlertSteps::TSUNAMI : AlertSteps::QUAKE,
                 'map_url' => "{$baseUrl}/?lat=" . round($eqLat, 4) . '&lon=' . round($eqLon, 4),
             ];
 
-            if ($this->dispatchOnce($sub->device_uuid, $fingerprint, $payload['matched_slots'], $payload)) {
+            if ($this->dispatcher->once($sub->device_uuid, $fingerprint, $payload['matched_slots'], $payload)) {
                 $dispatched++;
             }
         }
@@ -523,7 +497,7 @@ class AlertMatcherService
     }
 
     /**
-     * Satu sirine per gunung per 3 jam. Bunyi lagi hanya bila memburuk: tingkat naik atau VONA merah baru.
+     * Satu sirene per gunung per 3 jam. Bunyi lagi hanya bila memburuk: tingkat naik atau VONA merah baru.
      */
     private function sirenRecentlySounded(string $deviceUuid, string $volcanoCode, int $level, bool $isRed): bool
     {
@@ -535,49 +509,5 @@ class AlertMatcherService
                 && ($d->payload['volcano_code'] ?? null) === $volcanoCode
                 && ($d->payload['volcano_level'] ?? 0) >= $level
                 && (! $isRed || ($d->payload['red_vona'] ?? false)));
-    }
-
-    /**
-     * Anti-spam atomik: simpan ke `alert_dispatches` (unique device_uuid + event_fingerprint),
-     * lalu broadcast ke Laravel Reverb hanya jika rekor benar-benar baru dibuat.
-     *
-     * @param  array<int, int>  $matchedSlots
-     * @param  array<string, mixed>  $payload
-     */
-    private function dispatchOnce(string $deviceUuid, string $fingerprint, array $matchedSlots, array $payload): bool
-    {
-        try {
-            $record = AlertDispatch::firstOrCreate(
-                [
-                    'device_uuid' => $deviceUuid,
-                    'event_fingerprint' => $fingerprint,
-                ],
-                [
-                    'matched_slots' => $matchedSlots,
-                    'payload' => $payload,
-                    'dispatched_at' => now(),
-                ]
-            );
-        } catch (QueryException) {
-            // Race condition duplicate key -> sudah dikirim oleh proses paralel
-            return false;
-        }
-
-        if (! $record->wasRecentlyCreated) {
-            return false;
-        }
-
-        // Bungkus broadcast agar jika Reverb sedang restart, rekor `recent-alerts` tetap aman tersimpan
-        try {
-            broadcast(new CriticalAlertEvent($deviceUuid, $payload));
-        } catch (Throwable $e) {
-            Log::warning('Broadcast Reverb gagal sementara (payload tetap tersimpan untuk recent-alerts).', [
-                'device_uuid' => $deviceUuid,
-                'fingerprint' => $fingerprint,
-                'exception' => class_basename($e),
-            ]);
-        }
-
-        return true;
     }
 }

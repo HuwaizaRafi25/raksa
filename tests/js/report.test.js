@@ -10,6 +10,7 @@ const audit = (overrides = {}) => ({ official_pvmbg_zones: noZones, official_zon
 test('missing official map never reads as safe', () => {
     assert.equal(conclude(audit({ official_zones_available: false }), 'LIVE').tone, 'unknown');
     assert.equal(describeZone('tsunami_krb', null, false).headline, 'Data peta resmi tidak tersedia');
+    assert.equal(describeZone('earthquake_krb', { kelas: 'Kawasan Rawan Bencana Gempabumi Menengah' }, true).headline, 'Kawasan Rawan Bencana Gempa Bumi Menengah');
 });
 
 test('old data never reads as safe', () => {

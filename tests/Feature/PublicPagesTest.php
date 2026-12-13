@@ -39,6 +39,12 @@ class PublicPagesTest extends TestCase
             ->assertHeader('X-Frame-Options', 'DENY');
     }
 
+    public function test_simulation_page_has_no_personal_location_search(): void
+    {
+        $this->get('/simulasi')->assertOk()->assertDontSee('data-place', false)->assertSee('data-sim-pick', false);
+        $this->get('/')->assertOk()->assertSee('data-place', false);
+    }
+
     public function test_summary_without_any_synced_data_says_it_was_never_synced(): void
     {
         $this->getJson('/api/v1/raksa/summary')

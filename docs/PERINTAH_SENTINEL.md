@@ -20,6 +20,8 @@ Kamu mengerjakan aplikasi Android **RAKSA Sentinel** (Kotlin, Jetpack Compose, R
 
 ## Kontrak server
 
+> Diperbarui 13 Desember 2026: ambang gempa kini M 5,0 untuk semua perangkat. `min_quake_mag` masih diterima dari aplikasi lama, tetapi tidak dipakai, sehingga butir 4.6 tidak berlaku lagi. Field baru `accepts_drills` (boolean) menandai perangkat yang mau menerima simulasi, dan `recent-alerts?include_tests=1` ikut mengirim alarm uji 10 menit terakhir. `ADVISORY` kini berbunyi seperti notifikasi biasa. Rinciannya di [API](API.md).
+
 Alamat dasar dari `BuildConfig.RAKSA_API_BASE_URL` (berakhiran `/api/v1/raksa`).
 
 ### Daftar perangkat: `POST /devices/subscribe`

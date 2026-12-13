@@ -48,9 +48,9 @@
         <section class="family-carry" aria-labelledby="bawa" data-onboarding="family-carry">
             <h2 id="bawa">Bawa rencananya</h2>
             <ul>
-                <li><h3>Di kertas</h3><p>Cetak satu lembar, taruh di tas siaga dan dompet. Tetap terbaca saat baterai habis.</p><button type="button" class="raksa-btn raksa-btn-secondary" data-plan-print>Cetak kartu</button></li>
+                <li><h3>Di kertas</h3><p>Cetak satu lembar, taruh di <a href="{{ route('edukasi') }}#tas-siaga">tas siaga</a> dan dompet. Tetap terbaca saat baterai habis.</p><button type="button" class="raksa-btn raksa-btn-secondary" data-plan-print>Cetak kartu</button></li>
                 <li><h3>Di aplikasi Android</h3><p>Pindahkan ke RAKSA Sentinel dengan memindai kode QR. Isinya tidak dikunci, jadi tunjukkan hanya ke keluarga.</p><button type="button" class="raksa-btn raksa-btn-secondary" data-qr-toggle>Tampilkan kode QR</button><p class="raksa-source-label" data-qr-help role="status"></p><canvas data-qr-canvas role="img" aria-label="Kode QR rencana keluarga" hidden></canvas></li>
-                <li><h3>Tanpa internet</h3><p data-offline-status role="status">Menyiapkan halaman ini supaya bisa dibuka tanpa internet…</p><a class="raksa-btn raksa-btn-secondary" href="{{ route('edukasi') }}#tas-siaga">Cek isi tas siaga</a></li>
+                <li><h3>Tanpa internet</h3><p data-offline-status role="status">Menyiapkan halaman ini supaya bisa dibuka tanpa internet…</p></li>
             </ul>
         </section>
 

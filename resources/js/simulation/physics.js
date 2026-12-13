@@ -235,13 +235,6 @@ export function laharBand(grid, paths, { reachM = 500, maxKm = 36 } = {}) {
     return band;
 }
 
-/** Titik alur terdekat dari satu tempat. */
-export function nearestPath(paths, place) {
-    let best = null;
-    for (const path of paths) for (const p of path) { const metres = distanceKm(p, place) * 1000; if (!best || metres < best.metres) best = { ...p, metres }; }
-    return best;
-}
-
 /* ---------- 4. Tsunami: waktu tempuh gelombang di laut ---------- */
 const NEIGHBOURS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2], [1, -2], [2, -1]];
 

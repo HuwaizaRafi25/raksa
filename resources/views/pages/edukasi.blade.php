@@ -70,7 +70,7 @@
             <article x-show="open === 'tas-siaga'" x-cloak aria-labelledby="judul-tas">
                 <h2 id="judul-tas" class="guide-name">Tas siaga 72 jam</h2>
                 <p class="guide-motto">Siapkan untuk tiga hari, taruh dekat pintu.</p>
-                <div class="guide-bag" x-data="{ packed: JSON.parse(localStorage.getItem('raksa.bag') || '[]') }" x-effect="localStorage.setItem('raksa.bag', JSON.stringify(packed))">
+                <div class="guide-bag" x-data="{ packed: JSON.parse(localStorage.getItem('raksa.bag') || '[]').filter(item => @js($bag).includes(item)) }" x-effect="localStorage.setItem('raksa.bag', JSON.stringify(packed))">
                     <fieldset>
                         <legend role="status"><span x-text="packed.length">0</span> dari {{ count($bag) }} sudah siap</legend>
                         @foreach ($bag as $item)
