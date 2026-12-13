@@ -16,8 +16,10 @@ use App\Services\Physics\RainSlopeIndexCalculator;
 use App\Services\Physics\TerrainSlopeCalculator;
 use App\Services\Raksa\RaksaResponseHelper;
 use App\Services\Raksa\WeatherSnapshotService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LocationAuditController extends Controller
 {
@@ -45,11 +47,18 @@ class LocationAuditController extends Controller
         $tokens = preg_split('/[^\p{L}\p{N}]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $tokens = array_values(array_filter($tokens, static fn (string $t): bool => mb_strlen($t) >= 2));
 
+        // Nama desa yang persis sama tampil lebih dulu, lalu yang berawalan sama.
+        $name = mb_strtolower($q);
+        $closest = static fn (Builder $query): Builder => $query
+            ->orderByRaw('CASE WHEN LOWER(village_name) = ? THEN 0 WHEN LOWER(village_name) LIKE ? THEN 1 ELSE 2 END', [$name, addcslashes($name, '%_\\') . '%'])
+            ->orderBy('village_name');
+
         $rows = collect();
-        if ($tokens !== []) {
+        if ($tokens !== [] && DB::getDriverName() === 'mysql') {
             $booleanQuery = implode(' ', array_map(static fn (string $t): string => "+{$t}*", array_slice($tokens, 0, 5)));
             $rows = VillageKemendagri::query()
                 ->whereRaw('MATCH(search_text) AGAINST(? IN BOOLEAN MODE)', [$booleanQuery])
+                ->tap($closest)
                 ->limit(15)
                 ->get();
         }
@@ -59,6 +68,7 @@ class LocationAuditController extends Controller
             $safeLike = '%' . str_replace(['%', '_'], ['\%', '\_'], $q) . '%';
             $rows = VillageKemendagri::query()
                 ->where('search_text', 'LIKE', $safeLike)
+                ->tap($closest)
                 ->limit(15)
                 ->get();
         }
@@ -128,7 +138,7 @@ class LocationAuditController extends Controller
         $nearestQuakeInfo = $this->analyzeNearestRecentQuake($lat, $lon);
 
         // 5. Indeks Kewaspadaan Hujan-Lereng skala 1..5 (Bab 7.2)
-        $rainSlopeResult = $this->rainSlope->calculate(
+        $rainSlopeResult = $weatherSnap === null ? null : $this->rainSlope->calculate(
             zkgtLevel: is_string($groundMovementZkgt['unsur'] ?? null) ? $groundMovementZkgt['unsur'] : null,
             volcanoKrbIndga: isset($volcanoKrb['indga']) ? (int) $volcanoKrb['indga'] : null,
             hasVolcanoAdvisory: $volcanoAdvisory !== null,
@@ -139,7 +149,7 @@ class LocationAuditController extends Controller
             slopeDeg: $weatherSnap->slope_deg !== null ? (float) $weatherSnap->slope_deg : null
         );
 
-        $windToDeg = fmod(((float) $weatherSnap->wind_from_deg) + 180.0, 360.0);
+        $windToDeg = $weatherSnap === null ? null : round(fmod(((float) $weatherSnap->wind_from_deg) + 180.0, 360.0), 1);
 
         // 6. Susun 3 langkah aksi warga konkret sesuai profil bahaya di lokasi ini
         $actions = $this->buildCitizenActions(
@@ -147,8 +157,9 @@ class LocationAuditController extends Controller
             volcanoAdvisory: $volcanoAdvisory,
             groundMovementZkgt: $groundMovementZkgt,
             tsunamiKrb: $tsunamiKrb,
+            earthquakeKrb: $earthquakeKrb,
             nearestVolcano: $nearestVolcanoInfo,
-            rainSlopeScore: $rainSlopeResult['score_1_to_5']
+            rainSlopeScore: $rainSlopeResult['score_1_to_5'] ?? 0
         );
 
         return $this->responder->json(
@@ -164,6 +175,8 @@ class LocationAuditController extends Controller
                     'village_name' => $village?->village_name,
                     'coord_source' => $coordSource,
                 ],
+                // false = peta resmi tidak bisa diambil; zona null BUKAN berarti di luar kawasan rawan.
+                'official_zones_available' => $myLocData !== [],
                 'official_pvmbg_zones' => [
                     'volcano_krb' => $volcanoKrb,
                     'volcano_advisory' => $volcanoAdvisory,
@@ -174,17 +187,18 @@ class LocationAuditController extends Controller
                 'nearest_volcano' => $nearestVolcanoInfo,
                 'nearest_recent_quake' => $nearestQuakeInfo,
                 'weather_and_compound' => [
-                    'rain_1h_mm' => (float) $weatherSnap->rain_1h_mm,
-                    'rain_24h_mm' => (float) $weatherSnap->rain_24h_mm,
-                    'wind_speed_kmh' => (float) $weatherSnap->wind_speed_kmh,
-                    'wind_from_deg' => (int) $weatherSnap->wind_from_deg,
-                    'wind_to_deg' => round($windToDeg, 1),
-                    'elevation_m' => $weatherSnap->elevation_m,
-                    'slope_deg' => $weatherSnap->slope_deg !== null ? (float) $weatherSnap->slope_deg : null,
-                    'rain_slope_score_1_to_5' => $rainSlopeResult['score_1_to_5'],
-                    'rain_slope_label' => $rainSlopeResult['label'],
-                    'should_trigger_alarm' => $rainSlopeResult['should_trigger_alarm'],
-                    'disclaimer' => $rainSlopeResult['disclaimer'],
+                    'available' => $weatherSnap !== null,
+                    'rain_1h_mm' => $weatherSnap !== null ? (float) $weatherSnap->rain_1h_mm : null,
+                    'rain_24h_mm' => $weatherSnap !== null ? (float) $weatherSnap->rain_24h_mm : null,
+                    'wind_speed_kmh' => $weatherSnap !== null ? (float) $weatherSnap->wind_speed_kmh : null,
+                    'wind_from_deg' => $weatherSnap !== null ? (int) $weatherSnap->wind_from_deg : null,
+                    'wind_to_deg' => $windToDeg,
+                    'elevation_m' => $weatherSnap?->elevation_m,
+                    'slope_deg' => $weatherSnap?->slope_deg !== null ? (float) $weatherSnap->slope_deg : null,
+                    'rain_slope_score_1_to_5' => $rainSlopeResult['score_1_to_5'] ?? null,
+                    'rain_slope_label' => $rainSlopeResult['label'] ?? 'Data cuaca tidak tersedia',
+                    'should_trigger_alarm' => $rainSlopeResult['should_trigger_alarm'] ?? false,
+                    'disclaimer' => $rainSlopeResult['disclaimer'] ?? 'Analisis Pendukung Lokal RAKSA — Bukan Status Resmi PVMBG',
                 ],
                 'citizen_actions_3_steps' => $actions,
             ],
@@ -237,7 +251,7 @@ class LocationAuditController extends Controller
                 lon: (float) $nearest->lon
             );
 
-            $plume = $this->ashPlume->calculate(
+            $plume = $ventWeather === null ? null : $this->ashPlume->calculate(
                 ventLat: (float) $nearest->lat,
                 ventLon: (float) $nearest->lon,
                 ashHeightAboveSummitM: (float) $activeAsh->metric_primary,
@@ -245,7 +259,7 @@ class LocationAuditController extends Controller
                 windFromDeg: (float) $ventWeather->wind_from_deg
             );
 
-            $inAshSector = $this->ashPlume->isPointInPlume(
+            $inAshSector = $plume !== null && $this->ashPlume->isPointInPlume(
                 ventLat: (float) $nearest->lat,
                 ventLon: (float) $nearest->lon,
                 targetLat: $lat,
@@ -261,11 +275,13 @@ class LocationAuditController extends Controller
         return [
             'code' => $nearest->code,
             'name' => $nearest->name,
-            'activity_level' => (int) $nearest->activity_level,
+            'activity_level' => $nearest->activity_level,
             'status_label' => $nearest->status_label,
             'distance_km' => round($minDist, 2),
             'parsed_radius_km' => $radiusKm,
             'in_official_radius' => $inOfficialRadius,
+            // Jarak terjauh yang disebut rekomendasi untuk arah atau sungai tertentu (mis. Besuk Kobokan).
+            'sectoral_km' => $nearest->sectoralKm(),
             'in_ash_plume_sector' => $inAshSector,
             'ash_eta_minutes' => $ashEtaMinutes,
         ];
@@ -324,6 +340,7 @@ class LocationAuditController extends Controller
      * @param  array<string, mixed>|null  $volcanoAdvisory
      * @param  array<string, mixed>|null  $groundMovementZkgt
      * @param  array<string, mixed>|null  $tsunamiKrb
+     * @param  array<string, mixed>|null  $earthquakeKrb
      * @param  array<string, mixed>|null  $nearestVolcano
      * @return array<int, string>
      */
@@ -332,31 +349,48 @@ class LocationAuditController extends Controller
         ?array $volcanoAdvisory,
         ?array $groundMovementZkgt,
         ?array $tsunamiKrb,
+        ?array $earthquakeKrb,
         ?array $nearestVolcano,
         int $rainSlopeScore
     ): array {
         $actions = [];
 
+        // Keluar dari radius selalu langkah pertama; masker tidak melindungi dari awan panas.
+        if (! empty($nearestVolcano['in_official_radius'])) {
+            $radius = rtrim(rtrim(number_format((float) $nearestVolcano['parsed_radius_km'], 1, ',', '.'), '0'), ',');
+            $actions[] = "Jangan berada di sini. Keluar dari radius {$radius} km dari kawah Gunung {$nearestVolcano['name']} dan ikuti arahan evakuasi BPBD.";
+        }
         if (! empty($nearestVolcano['in_official_radius']) || ! empty($nearestVolcano['in_ash_plume_sector'])) {
-            $actions[] = 'Siapkan masker N95/kain lembap, kacamata pelindung, serta tutup ventilasi dan tandon air bersih.';
-        } elseif ($volcanoKrb !== null || $volcanoAdvisory !== null) {
-            $actions[] = 'Lokasi berada pada zona bahaya/pemodelan gunung api: jauhi lembah dan bantaran sungai berhulu puncak saat hujan.';
+            $actions[] = 'Siapkan masker N95 atau kain lembap dan kacamata pelindung. Tutup ventilasi dan tandon air bersih.';
+        }
+
+        // Kalimat resmi untuk KRB ini pada tingkat aktivitas sekarang.
+        $official = config('kewaspadaan.actions')[(int) ($volcanoKrb['indga'] ?? 0)][(int) ($nearestVolcano['activity_level'] ?? 0)] ?? null;
+        if ($official !== null && $nearestVolcano['activity_level'] >= 2) {
+            $actions[] = config('kewaspadaan.zones')[(int) $volcanoKrb['indga']][0] . ", saat Gunung {$nearestVolcano['name']} " . config('kewaspadaan.levels')[(int) $nearestVolcano['activity_level']][0] . ": {$official}";
+        }
+        if (empty($nearestVolcano['in_official_radius']) && empty($nearestVolcano['in_ash_plume_sector']) && ($volcanoKrb !== null || $volcanoAdvisory !== null)) {
+            $actions[] = 'Saat hujan, jauhi lembah dan bantaran sungai yang berhulu di gunung.';
         }
 
         if ($rainSlopeScore >= 4) {
-            $actions[] = 'Indeks hujan-lereng tinggi: waspadai retakan tanah, air sungai tiba-tiba keruh, atau suara gemuruh; segera evakuasi ke area datar aman.';
+            $actions[] = 'Waspadai retakan tanah, air sungai yang tiba-tiba keruh, atau suara gemuruh. Bila muncul, segera pindah ke tempat datar yang aman.';
         } elseif ($groundMovementZkgt !== null && in_array(mb_strtolower((string) ($groundMovementZkgt['unsur'] ?? '')), ['tinggi', 'menengah'], true)) {
-            $actions[] = 'Periksa saluran drainase sekitar lereng rumah secara berkala dan hindari berteduh di bawah tebing curam saat hujan deras.';
+            $actions[] = 'Jaga saluran air di sekitar lereng tetap lancar. Jangan berteduh di bawah tebing curam saat hujan deras.';
         }
 
         if ($tsunamiKrb !== null) {
-            $actions[] = 'Zona rawan tsunami: kenali rute tercepat ke dataran tinggi; jika terjadi gempa kuat/lama di pesisir, segera menjauh tanpa menunggu laut surut.';
+            $actions[] = 'Kenali jalur tercepat ke tempat tinggi. Bila gempa terasa kuat atau lama di pantai, segera pergi tanpa menunggu laut surut.';
+        }
+
+        if ($earthquakeKrb !== null && preg_match('/menengah|sedang|tinggi/i', (string) ($earthquakeKrb['kelas'] ?? $earthquakeKrb['unsur'] ?? '')) === 1) {
+            $actions[] = 'Ikat lemari dan rak ke dinding. Saat gempa, merunduk, berlindung di bawah meja kokoh, dan berpegangan.';
         }
 
         $defaults = [
-            'Simpan Paspor Siaga Saku keluarga (titik kumpul, kontak luar kota, obat rutin) agar tetap dapat dibuka tanpa sinyal.',
-            'Siapkan tas siaga 72 jam berisi air minum, senter, peluit, masker, dan salinan dokumen penting kedap air.',
-            'Pantau selalu informasi dan rekomendasi resmi dari MAGMA Indonesia (PVMBG), BMKG, serta BPBD setempat.',
+            'Simpan titik kumpul dan kontak luar kota di Siaga keluarga, supaya tetap bisa dibuka tanpa sinyal.',
+            'Siapkan tas siaga untuk tiga hari: air minum, senter, peluit, masker, dan salinan dokumen penting.',
+            'Ikuti informasi resmi dari PVMBG, BMKG, dan BPBD setempat.',
         ];
 
         foreach ($defaults as $item) {

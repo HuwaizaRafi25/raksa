@@ -26,7 +26,7 @@ class RaksaResponseHelper
         string $primarySource = 'MAGMA Indonesia, PVMBG'
     ): array {
         if ($syncedAt === null) {
-            return $this->proxy->buildFreshness(
+            $freshness = $this->proxy->buildFreshness(
                 syncedAt: now(),
                 officialPublishedAt: null,
                 stale: true,
@@ -34,6 +34,8 @@ class RaksaResponseHelper
                 primarySource: $primarySource,
                 forceExpired: true
             );
+
+            return [...$freshness, 'never_synced' => true];
         }
 
         return $this->proxy->buildFreshness(

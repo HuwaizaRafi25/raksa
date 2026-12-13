@@ -42,6 +42,7 @@ class HazardMapController extends Controller
     public function summary(): JsonResponse
     {
         $levelCounts = Volcano::query()
+            ->whereNotNull('activity_level')
             ->selectRaw('activity_level, COUNT(*) as total')
             ->groupBy('activity_level')
             ->pluck('total', 'activity_level');
@@ -110,7 +111,9 @@ class HazardMapController extends Controller
      */
     public function volcanoesLayer(): JsonResponse
     {
+        // Gunung tanpa laporan resmi tidak boleh tampil sebagai "Normal".
         $volcanoes = Volcano::query()
+            ->whereNotNull('activity_level')
             ->orderByDesc('activity_level')
             ->orderBy('name')
             ->get();
@@ -183,7 +186,7 @@ class HazardMapController extends Controller
 
                 $code = $ven->volcano_code ?? (string) $ven->id;
                 $items[] = [
-                    'id' => "cap-{$code}-{$idx}",
+                    'id' => "cap-{$code}-{$ven->id}-{$idx}",
                     'geometry_type' => 'Polygon',
                     'polygonCoords' => $flat,
                     'label' => "Zona Erupsi Resmi CAP ({$code})",
@@ -214,11 +217,14 @@ class HazardMapController extends Controller
                 continue;
             }
 
-            $snap = $this->weather->getOrRefresh(
+            $snap = $this->weather->storedOrRefresh(
                 targetKey: "volcano:{$volcano->code}",
                 lat: (float) $volcano->lat,
                 lon: (float) $volcano->lon
             );
+            if ($snap === null) {
+                continue;
+            }
 
             $plume = $this->ashPlume->calculate(
                 ventLat: (float) $volcano->lat,
@@ -334,7 +340,7 @@ class HazardMapController extends Controller
                 'province' => $raw['provinsi'] ?? null,
                 'regency' => $raw['kabupaten_kota'] ?? null,
                 'zkgt_level' => $s->severity_code,
-                'summary_text' => $s->summary_text,
+                'summary_text' => $s->summary_text !== null ? mb_strimwidth(trim((string) preg_replace('/\s+/u', ' ', strip_tags($s->summary_text))), 0, 420, '...') : null,
                 'source_label' => $s->source_label,
                 'source_url' => $s->source_url,
                 'official_published_at' => $s->official_published_at?->timezone('Asia/Jakarta')->toIso8601String(),
@@ -383,13 +389,16 @@ class HazardMapController extends Controller
         return [];
     }
 
+    /**
+     * Detak sinkronisasi MAGMA. BMKG sengaja tidak dihitung agar sinkronisasi BMKG
+     * tidak menutupi gangguan MAGMA.
+     */
     private function latestSyncTimestamp(): ?Carbon
     {
-        $vSync = Volcano::max('synced_at');
-        $eSync = HazardEvent::max('synced_at');
-        $max = max((string) $vSync, (string) $eSync);
+        $max = Volcano::max('synced_at')
+            ?? HazardEvent::where('domain', '!=', 'earthquake_bmkg')->max('synced_at');
 
-        return $max !== '' ? Carbon::parse($max) : null;
+        return $max !== null ? Carbon::parse($max) : null;
     }
 
     private function latestPublishedTimestamp(): ?Carbon
