@@ -103,6 +103,9 @@ class AlertMatcherService
                 $payload = [
                     'fingerprint' => $fingerprint,
                     'severity' => 'CRITICAL',
+                    'volcano_code' => $volcano->code,
+                    'volcano_level' => (int) $volcano->activity_level,
+                    'red_vona' => false,
                     'domain' => 'volcano_status',
                     'title' => "Status Gunung {$volcano->name} naik",
                     'official_status' => $volcano->status_label,
@@ -361,9 +364,19 @@ class AlertMatcherService
                 'lon' => round($ventLon, 4),
             ]));
 
+            $severity = $this->volcanoSeverity($event, $volcano);
+            $level = (int) ($volcano?->activity_level ?? 0);
+            $isRed = $event->domain === 'volcano_vona' && strtoupper((string) $event->severity_code) === 'RED';
+            if ($severity === 'CRITICAL' && $volcano !== null && $this->sirenRecentlySounded($sub->device_uuid, $volcano->code, $level, $isRed)) {
+                $severity = 'WARNING';
+            }
+
             $payload = [
                 'fingerprint' => $fingerprint,
-                'severity' => $this->volcanoSeverity($event, $volcano),
+                'severity' => $severity,
+                'volcano_code' => $volcano?->code,
+                'volcano_level' => $level,
+                'red_vona' => $isRed,
                 'domain' => $event->domain,
                 'title' => $event->title,
                 'official_status' => $volcano?->status_label ?? ($event->severity_code ?? 'Sesuai Laporan MAGMA'),
@@ -507,6 +520,21 @@ class AlertMatcherService
                 && abs($d->payload['magnitude'] - $mag) <= 0.5
                 && abs($publishedAt->getTimestamp() - strtotime($d->payload['official_published_at'])) <= 120
                 && (! $isTsunami || ($d->payload['tsunami_potential'] ?? false)));
+    }
+
+    /**
+     * Satu sirine per gunung per 3 jam. Bunyi lagi hanya bila memburuk: tingkat naik atau VONA merah baru.
+     */
+    private function sirenRecentlySounded(string $deviceUuid, string $volcanoCode, int $level, bool $isRed): bool
+    {
+        return AlertDispatch::query()
+            ->where('device_uuid', $deviceUuid)
+            ->where('dispatched_at', '>=', now()->subHours(3))
+            ->get()
+            ->contains(static fn (AlertDispatch $d): bool => ($d->payload['severity'] ?? null) === 'CRITICAL'
+                && ($d->payload['volcano_code'] ?? null) === $volcanoCode
+                && ($d->payload['volcano_level'] ?? 0) >= $level
+                && (! $isRed || ($d->payload['red_vona'] ?? false)));
     }
 
     /**
