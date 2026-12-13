@@ -11,7 +11,7 @@
         'gempa' => ['Guncangan gempa', 'activity', 'Sekuat apa gempa terasa di setiap kota.'],
     ];
     $limits = [
-        'abu' => ['Ribuan butir abu dilepas dari kolom letusan, jatuh menurut ukurannya, dan hanyut mengikuti prakiraan angin di 10 ketinggian (Open-Meteo).', 'Angin diambil di atas gunung dan dianggap sama di sekitarnya. Hujan, bentuk gunung, dan jumlah abu tidak dihitung. Makin jauh dari gunung, makin tidak pasti.'],
+        'abu' => ['Ribuan butir abu dilepas dari kolom letusan, jatuh menurut ukurannya, dan hanyut mengikuti prakiraan angin di 10 ketinggian (Open-Meteo). Untuk letusan yang dilaporkan, tinggi abu, lama letusan, dan arah awal diambil dari laporan PVMBG, anginnya dari jam letusan itu. Arah laporan berangsur diganti arah prakiraan angin dalam 6 jam.', 'Angin diambil di atas gunung dan dianggap sama di sekitarnya. Hujan, bentuk gunung, dan jumlah abu tidak dihitung, jadi pekatnya warna bukan takaran tebalnya abu. Makin jauh dari gunung, makin tidak pasti.'],
         'lahar' => ['Jalur mengikuti lereng tercuram pada peta ketinggian (Mapterhorn dari data Copernicus, petak sekitar 75 m) sampai 36 km dari puncak. Kecepatan dianggap 36 km/jam di lereng curam dan 18 km/jam di tempat landai.', 'Ujung jalur yang memudar berarti hitungan berhenti, bukan laharnya. Tanggul, sabo dam, dan jumlah lahar tidak dihitung. Jalur yang tidak tergambar bukan berarti aman. Peta resmi adalah KRB dari PVMBG.'],
         'tsunami' => ['Kecepatan gelombang dihitung dari kedalaman laut. Sumber dianggap lingkaran selebar patahan (Wells dan Coppersmith, 1994). Kedalaman dari AWS Terrain Tiles, petak sekitar 2,4 km. Hitungan berhenti di menit ke-120.', 'Tinggi gelombang dan jauhnya ke darat tidak dihitung. Gelombang nyata bisa tiba lebih cepat, terutama bila ada longsor bawah laut. Yang menyatakan tsunami hanya BMKG.'],
         'gempa' => ['Guncangan dihitung dari magnitudo, jarak, dan kedalaman (Allen, Wald, dan Worden, 2012). Getaran dianggap merambat 3,5 km per detik.', 'Tanah lunak dapat membuat guncangan lebih kuat satu tingkat atau lebih. Hasil resmi adalah peta guncangan BMKG.'],
@@ -28,6 +28,8 @@
         <p class="map-notice" data-map-notice role="status" hidden></p>
         <x-raksa.map-controls :events="false"><details class="map-card" data-sim-card hidden><summary><span>Keterangan simulasi</span><i class="map-strip" data-sim-strip aria-hidden="true"></i></summary><ul data-sim-key></ul></details></x-raksa.map-controls>
         <div class="sim-player" data-sim-player hidden>
+            {{-- Menempel di peta supaya ikut terbawa saat layar difoto. --}}
+            <p class="sim-mode" data-sim-mode></p>
             <button type="button" class="sim-play" data-sim-play aria-label="Putar"><x-raksa.icon name="play" class="size-5" /><x-raksa.icon name="pause" class="size-5" /></button>
             <div><label for="sim-time" data-sim-time></label><input id="sim-time" type="range" min="0" value="0"></div>
         </div>
@@ -50,13 +52,19 @@
                 <label class="raksa-field-label" for="sim-volcano">Gunung api</label>
                 <select class="raksa-select" id="sim-volcano" data-combobox></select>
             </div>
-            <div class="grid grid-cols-[4fr_3fr] gap-3" data-for="abu" hidden>
+            <div data-for="abu" data-report-only hidden>
+                <label class="raksa-field-label" for="sim-eruption">Letusan yang dilaporkan PVMBG</label>
+                <select class="raksa-select" id="sim-eruption"></select>
+                <p class="layer-note" data-unseen hidden></p>
+            </div>
+            <div class="grid grid-cols-[4fr_3fr] gap-3" data-for="abu" data-free-only hidden>
                 <div><label class="raksa-field-label" for="sim-height">Tinggi abu</label><select class="raksa-select" id="sim-height">@foreach ([500, 1000, 3000, 5000, 10000, 15000] as $height)<option value="{{ $height }}" @selected($height === 3000)>{{ number_format($height, 0, ',', '.') }} m</option>@endforeach</select></div>
                 <div><label class="raksa-field-label" for="sim-duration">Lama letusan</label><select class="raksa-select" id="sim-duration"><option value="10">10 menit</option><option value="60">1 jam</option><option value="360">6 jam</option></select></div>
             </div>
             <div data-for="tsunami" hidden>
                 <label class="raksa-field-label" for="sim-sea">Pusat gempa di laut</label>
                 <select class="raksa-select" id="sim-sea" data-combobox>
+                    <optgroup label="Laporan BMKG berpotensi tsunami" data-recent-tsunami hidden></optgroup>
                     <optgroup label="Seperti gempa yang pernah terjadi">@foreach ($past as $name => [$lat, $lon, $m, $d])<option value="{{ "$lat,$lon,$m,$d" }}" @selected($name === 'Pangandaran 2006')>{{ $name }}, M {{ number_format($m, 1, ',') }}</option>@endforeach</optgroup>
                     <option value="" data-custom hidden>Titik pilihanmu</option>
                 </select>
@@ -69,11 +77,12 @@
                     <option value="" data-custom hidden>Titik pilihanmu</option>
                 </select>
             </div>
-            <div data-for="tsunami gempa" hidden>
+            <div data-for="tsunami gempa" data-free-only hidden>
                 <label class="raksa-field-label" for="sim-magnitude">Magnitudo <output data-magnitude></output></label>
                 <input class="w-full" id="sim-magnitude" type="range" min="4" max="9.2" step="0.1" value="7">
                 <button type="button" class="raksa-btn raksa-btn-secondary mt-2 w-full" data-sim-pick aria-pressed="false"><x-raksa.icon name="map-pin" class="size-4" />Pindahkan pusat gempa di peta</button>
             </div>
+            <div class="verdict sim-mode-note" data-mode-note hidden><p><strong data-mode-title></strong> <span data-mode-text></span></p><button type="button" class="raksa-btn raksa-btn-secondary mt-3 w-full" data-mode-toggle></button></div>
         </form>
 
         <section class="sim-result" data-onboarding="sim-result">

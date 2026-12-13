@@ -54,11 +54,12 @@ const pixelsPerKm = (map, cosLat) => 512 * 2 ** map.getZoom() / (EARTH_M / 1000 
 
 /** Butiran abu. Seluruh perjalanan disimpan sekali di GPU; tiap bingkai hanya mencampur dua posisi. */
 export class AshLayer extends GpuLayer {
-    constructor(map, id, center, result, { dark, before }) {
+    /** `strength` 0..1 = kepekatan gambar. Letusan kecil digambar lebih tipis. */
+    constructor(map, id, center, result, { dark, before, strength = 1 }) {
         super(map, id, center, before);
         const { frames, count, lonlat, phase, altitude } = result, data = new Float32Array(frames * count * 4), up = 1 / (EARTH_M * this.cosLat);
         for (let i = 0; i < phase.length; i++) { data[i * 4] = mercX(lonlat[i * 2]) - this.origin[0]; data[i * 4 + 1] = mercY(lonlat[i * 2 + 1]) - this.origin[1]; data[i * 4 + 2] = altitude[i] * up; data[i * 4 + 3] = phase[i]; }
-        Object.assign(this, { frames, count, data, dark });
+        Object.assign(this, { frames, count, data, dark, strength });
     }
     setup(gl) {
         this.build(gl, `in vec4 aFrom; in vec4 aTo; uniform mat4 uMatrix; uniform float uMix, uSize, uLift; out float vAir; out float vShow;
@@ -85,7 +86,7 @@ export class AshLayer extends GpuLayer {
         gl.vertexAttribPointer(this.from, 4, gl.FLOAT, false, 0, base * stride); gl.vertexAttribPointer(this.to, 4, gl.FLOAT, false, 0, next * stride);
         const size = Math.max(11, Math.min(120, pixelsPerKm(map, this.cosLat) * 13));
         gl.uniform1f(this.at(gl, 'uMix'), this.frame - base); gl.uniform1f(this.at(gl, 'uSize'), size * map.getPixelRatio()); gl.uniform1f(this.at(gl, 'uLift'), exaggeration(map));
-        gl.uniform1f(this.at(gl, 'uStrength'), this.dark ? 0.15 : 0.17); gl.uniform3fv(this.at(gl, 'uAir'), this.dark ? [0.88, 0.91, 0.93] : [0.2, 0.22, 0.26]);
+        gl.uniform1f(this.at(gl, 'uStrength'), (this.dark ? 0.15 : 0.17) * this.strength); gl.uniform3fv(this.at(gl, 'uAir'), this.dark ? [0.88, 0.91, 0.93] : [0.2, 0.22, 0.26]);
         gl.drawArrays(gl.POINTS, 0, this.count);
     }
 }

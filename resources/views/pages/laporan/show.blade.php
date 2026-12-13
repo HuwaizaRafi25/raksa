@@ -62,7 +62,7 @@
             <div class="report-actions">
                 @if ($volcano)
                 <a class="raksa-btn raksa-btn-primary" href="{{ route('gunung-api.show', $volcano->code) }}">Kondisi Gunung {{ $volcano->name }}</a>
-                <a class="raksa-btn raksa-btn-secondary" href="{{ route('simulasi', ['jenis' => 'abu', 'gunung' => $volcano->code]) }}">Simulasi sebaran abu</a>
+                <a class="raksa-btn raksa-btn-secondary" href="{{ route('simulasi', ['jenis' => 'abu', 'gunung' => $volcano->code] + (in_array($report['type'], ['letusan', 'abu-penerbangan'], true) ? ['laporan' => $report['id']] : [])) }}">Simulasi sebaran abu</a>
                 @endif
                 @if ($report['type'] === 'gempa' && $report['lat'] !== null)<a class="raksa-btn raksa-btn-primary" href="{{ route('simulasi', ['jenis' => 'gempa', 'lat' => $report['lat'], 'lon' => $report['lon'], 'm' => $report['magnitude'], 'd' => $report['depth_km']]) }}">Perkirakan guncangan</a>@endif
                 @if ($report['source_url'])<a class="raksa-btn raksa-btn-ghost" href="{{ $report['source_url'] }}">Buka laporan asli</a>@endif

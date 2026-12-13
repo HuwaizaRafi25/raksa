@@ -294,7 +294,12 @@
 .sim-limits { margin-top: 1.75rem; font-size: 0.9375rem; color: var(--raksa-text-secondary); }
 .sim-limits h2 { margin-bottom: 0.375rem; font-size: 1rem; color: var(--raksa-text-primary); }
 .sim-limits p + p { margin-top: 0.5rem; }
-.sim-player { position: absolute; z-index: 5; left: var(--left); right: 0.75rem; bottom: calc(var(--sheet) + 2rem); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.875rem; max-width: 34rem; padding: 0.5rem 1.25rem 0.5rem 0.5rem; border-radius: 99rem; background: var(--raksa-surface); box-shadow: var(--raksa-shadow); transition: left 280ms cubic-bezier(0.2, 0.8, 0.2, 1), bottom 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sim-player { position: absolute; z-index: 5; left: var(--left); right: 0.75rem; bottom: calc(var(--sheet) + 2rem); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.875rem; max-width: 34rem; padding: 0.5rem 1.25rem 0.5rem 0.5rem; border-radius: 1.25rem; background: var(--raksa-surface); box-shadow: var(--raksa-shadow); transition: left 280ms cubic-bezier(0.2, 0.8, 0.2, 1), bottom 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sim-mode { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 0.5rem; margin: 0.125rem 0 -0.375rem 0.25rem; font-size: 0.875rem; font-weight: 700; line-height: 1.25; }
+.sim-mode::before { content: ''; flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: #0072B2; }
+.sim-mode[data-real="false"] { justify-self: stretch; margin: 0 -0.75rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--raksa-radius-md); background: var(--raksa-warning-bg); color: var(--raksa-warning-text); }
+.sim-mode[data-real="false"]::before { border-radius: 0; background: #D55E00; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sim-mode-note.sim-mode-note { margin-block: 0; }
 .sim-player label { display: block; font-size: 0.9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .sim-player input { display: block; width: 100%; height: 1.25rem; }
 .sim-play { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--raksa-primary-bg); color: var(--raksa-primary-text); transition: transform var(--raksa-transition), background-color var(--raksa-transition); }
