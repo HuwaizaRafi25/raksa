@@ -17,3 +17,6 @@ Schedule::command('magma:sync --only=cap')->everyTwoMinutes()->withoutOverlappin
 // Pelengkap BMKG TEWS & evaluasi Indeks Hujan-Lereng (bebas kuota MAGMA)
 Schedule::command('magma:sync --only=bmkg')->everyTwoMinutes()->withoutOverlapping();
 Schedule::command('raksa:check-rain-alerts')->everyFifteenMinutes()->withoutOverlapping();
+
+// Simulasi bencana dari server tiruan, hanya bila RAKSA_DRILL_URL diisi
+Schedule::command('raksa:simulasi')->everyMinute()->withoutOverlapping(5)->when(static fn (): bool => (string) config('raksa.drill_url') !== '');

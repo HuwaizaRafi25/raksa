@@ -139,6 +139,26 @@ class OfficialSourceTest extends TestCase
         $this->assertStringContainsString('tidak diperbolehkan melakukan aktivitas dan mulai menyiapkan diri untuk mengungsi', implode(' ', $actions));
     }
 
+    public function test_quake_zone_puts_drop_cover_hold_before_furniture_preparation(): void
+    {
+        Http::fake(['pvmbg.test/*' => Http::response(['data' => ['provinsi' => 'JAWA TIMUR', 'earthquake' => ['kelas' => 'Kawasan Rawan Bencana Gempabumi Menengah']]]), '*' => Http::response([], 500)]);
+
+        $actions = $this->getJson('/api/v1/raksa/audit-location?lat=-8.1&lon=112.95')->assertOk()->json('citizen_actions_3_steps');
+
+        $this->assertStringStartsWith('Saat gempa: merunduk', $actions[0]);
+        $this->assertStringStartsWith('Dari sekarang: tempelkan lemari', $actions[1]);
+    }
+
+    public function test_coastal_quake_zone_keeps_both_the_shaking_and_the_tsunami_step(): void
+    {
+        Http::fake(['pvmbg.test/*' => Http::response(['data' => ['provinsi' => 'JAWA TIMUR', 'earthquake' => ['kelas' => 'Kawasan Rawan Bencana Gempabumi Tinggi'], 'tsunami' => ['kelas' => 'Tinggi']]]), '*' => Http::response([], 500)]);
+
+        $first = $this->getJson('/api/v1/raksa/audit-location?lat=-8.1&lon=112.95')->assertOk()->json('citizen_actions_3_steps.0');
+
+        $this->assertStringContainsString('merunduk', $first);
+        $this->assertStringContainsString('segera ke tempat tinggi', $first);
+    }
+
     private function useTemporaryTiles(): void
     {
         $path = sys_get_temp_dir() . '/raksa-ubin-' . bin2hex(random_bytes(6));

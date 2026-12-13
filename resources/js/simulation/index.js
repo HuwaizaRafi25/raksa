@@ -3,7 +3,6 @@ import { mountControls, strip } from '../maps/controls.js';
 import { mountShell } from '../maps/shell.js';
 import { HazardLayers } from '../maps/hazards.js';
 import { el, request, validLocation } from '../dashboard/api.js';
-import { mountPlace } from '../dashboard/place.js';
 import { createCompute } from './compute.js';
 import { ash, lahar, quake, tsunami } from './sims.js';
 
@@ -14,7 +13,7 @@ export async function startSimulation(root) {
     const $ = selector => root.querySelector(selector), all = selector => [...root.querySelectorAll(selector)];
     const query = new URLSearchParams(window.location.search), compute = createCompute();
     const shell = mountShell(root), base = new Basemap($('#raksa-sim-map'), { padding: () => { const side = shell.padding(); return { ...side, bottom: side.bottom + 76 }; } }), { map } = base, controls = mountControls(root, base);
-    const state = { kind: RUN[query.get('jenis')] ? query.get('jenis') : 'abu', volcanoes: [], cities: [], source: null, place: null, view: null, frame: 0, timer: 0, run: null, picking: false };
+    const state = { kind: RUN[query.get('jenis')] ? query.get('jenis') : 'abu', volcanoes: [], cities: [], source: null, view: null, frame: 0, timer: 0, run: null, picking: false };
     const volcanoInput = $('#sim-volcano'), magnitude = $('#sim-magnitude'), slider = $('#sim-time'), status = $('[data-sim-status]'), notice = $('[data-map-notice]');
     const say = text => { status.textContent = text; };
     let layers, epicentre;
@@ -86,16 +85,10 @@ export async function startSimulation(root) {
         };
         state.timer = requestAnimationFrame(tick);
     }
-    function answerPlace() {
-        const node = $('[data-sim-place]');
-        node.hidden = !state.place || !state.view; if (node.hidden) return;
-        const { tone, text } = state.view.at(state.place); node.dataset.tone = tone; node.textContent = `${state.place.name}: ${text}`;
-    }
-
     async function run() {
         state.run?.abort(); const ctl = state.run = new AbortController();
         stop(); say('Menghitung…'); $('[data-sim-title]').textContent = ''; $('[data-sim-text]').textContent = '';
-        for (const selector of ['[data-sim-player]', '[data-sim-card]', '[data-sim-table]', '[data-sim-place]']) $(selector).hidden = true;
+        for (const selector of ['[data-sim-player]', '[data-sim-card]', '[data-sim-table]']) $(selector).hidden = true;
         state.view?.remove(); state.view = null; state.frame = 0; $('[data-sim-time]').textContent = ''; epicentre?.remove(); epicentre = null;
         const { kind } = state, volcano = state.volcanoes.find(v => v.code === volcanoInput.value), seismic = kind === 'tsunami' || kind === 'gempa';
         if (!seismic && !volcano) { say('Daftar gunung api belum termuat. Muat ulang halaman.'); return; }
@@ -104,6 +97,8 @@ export async function startSimulation(root) {
         history.replaceState(null, '', address);
         try {
             await ready;
+            // Gunung api hanya berarti untuk abu dan lahar.
+            layers.show('gunung', !seismic);
             const view = await RUN[kind]({ map, compute, cities: state.cities, volcano, source: state.source, ashHeightM: Number($('#sim-height').value), durationMin: Number($('#sim-duration').value), signal: ctl.signal });
             if (state.run !== ctl) { view.remove(); return; }
             state.view = view; say('');
@@ -116,7 +111,7 @@ export async function startSimulation(root) {
             base.fit(view.bounds, { padding: 12, maxZoom: 12 });
             controls.previewWind(view.windHeight ?? null);
             // Simulasi langsung berjalan. Yang memilih gerak minimal langsung melihat hasil akhirnya.
-            answerPlace(); show(motion(1) ? view.initial : view.rest); if (motion(1)) play();
+            show(motion(1) ? view.initial : view.rest); if (motion(1)) play();
         } catch (error) {
             if (state.run !== ctl) return;
             say(FAILED[error.message] ?? (/503/.test(error.message) ? FAILED.angin : 'Simulasi gagal dihitung. Periksa koneksi lalu coba lagi.'));
@@ -127,21 +122,11 @@ export async function startSimulation(root) {
     /* ---------- Peta ---------- */
     function setPicking(on) {
         state.picking = on; if (on) shell.showMap(); $('[data-sim-pick]').setAttribute('aria-pressed', String(on));
-        $('.mapapp-stage').classList.toggle('is-picking', on || place.isPicking()); notice.textContent = 'Ketuk titik pusat gempa.'; notice.hidden = !on;
+        $('.mapapp-stage').classList.toggle('is-picking', on); notice.textContent = 'Ketuk titik pusat gempa.'; notice.hidden = !on;
     }
-    function setPlace(next) { state.place = next; layers?.setLocation(next); answerPlace(); if (!map.getBounds().contains([next.lon, next.lat])) base.fit(map.getBounds().extend([next.lon, next.lat])); }
-    const place = mountPlace($('[data-place]'), {
-        onPick: on => { if (on) { setPicking(false); shell.showMap(); } $('.mapapp-stage').classList.toggle('is-picking', on); },
-        onPlace: async next => {
-            if (next.lat !== undefined) return setPlace(next);
-            place.say('Mencari titik desa…');
-            try { const { data } = await request('audit-location', { params: { adm4: next.adm4 } }); place.say(''); setPlace({ lat: data.location.lat, lon: data.location.lon ?? data.location.lng, name: next.name }); } catch { place.say('Titik desa belum ditemukan. Pilih di peta.'); }
-        },
-    });
     map.on('click', ({ lngLat }) => {
-        const at = { lat: lngLat.lat, lon: lngLat.lng };
-        if (!validLocation(at.lat, at.lon)) return;
-        if (place.isPicking()) { place.stopPicking(); setPlace({ ...at, name: 'Titik pilihanmu' }); } else if (state.picking) { setPicking(false); setSource({ ...at, magnitude: Number(magnitude.value), depthKm: state.source?.depthKm ?? 10 }, true); run(); }
+        if (!state.picking || !validLocation(lngLat.lat, lngLat.lng)) return;
+        setPicking(false); setSource({ lat: lngLat.lat, lon: lngLat.lng, magnitude: Number(magnitude.value), depthKm: state.source?.depthKm ?? 10 }, true); run();
     });
     ready.then(() => { layers = new HazardLayers(map); controls.attach(layers, { krb: false }); layers.setVolcanoes(state.volcanoes); layers.show('radius', false); controls.counts(state.volcanoes); });
 
@@ -156,7 +141,7 @@ export async function startSimulation(root) {
     for (const id of ['#sim-height', '#sim-duration']) $(id).addEventListener('change', run);
     for (const id of ['#sim-sea', '#sim-quake']) $(id).addEventListener('change', event => { if (event.target.value) { setSource(parse(event.target.value)); run(); } });
     magnitude.addEventListener('input', () => { state.source = { ...state.source, magnitude: Number(magnitude.value) }; showMagnitude(); soon(); });
-    $('[data-sim-pick]').addEventListener('click', () => { if (place.isPicking()) place.stopPicking(); setPicking(!state.picking); });
+    $('[data-sim-pick]').addEventListener('click', () => setPicking(!state.picking));
     $('[data-sim-play]').addEventListener('click', play);
     slider.addEventListener('input', () => { stop(); show(Number(slider.value)); });
 

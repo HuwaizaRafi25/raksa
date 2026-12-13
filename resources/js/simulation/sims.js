@@ -2,7 +2,7 @@ import { request } from '../dashboard/api.js';
 import { bearingDeg, boundsOf, circle, collection, compass, feature, point } from '../maps/geo.js';
 import { loadLand, loadSea } from './dem.js';
 import { AshLayer, FlowLayer, ShakeLayer, smooth, WAVE, WaveLayer } from './gpu.js';
-import { ASH_FRAME_MIN, ashArrival, cellAt, intensityRadius, laharBand, nearestPath, shakingAt, tsunamiArrival, windAt, xToLon, yToLat } from './physics.js';
+import { ASH_FRAME_MIN, ashArrival, cellAt, intensityRadius, laharBand, shakingAt, tsunamiArrival, windAt, xToLon, yToLat } from './physics.js';
 
 const number = (value, digits = 0) => value.toLocaleString('id-ID', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 export function duration(minutes) {
@@ -10,7 +10,6 @@ export function duration(minutes) {
     return hours ? `${hours} jam${rest ? ` ${rest} menit` : ''}` : `${total} menit`;
 }
 const approx = minutes => (minutes >= 60 ? Math.round(minutes / 15) * 15 : Math.max(1, Math.round(minutes / 5) * 5 || minutes));
-const metres = value => (value >= 1000 ? `${number(value / 1000, 1)} km` : `${number(Math.round(value / 10) * 10)} m`);
 
 /* ---------- Abu ---------- */
 export async function ash({ map, compute, cities, volcano, ashHeightM, durationMin, signal }) {
@@ -38,12 +37,6 @@ export async function ash({ map, compute, cities, volcano, ashHeightM, durationM
         title: `Abu bergerak ke ${compass(bearingDeg(volcano, middle))}`,
         text: `Bila Gunung ${volcano.name} meletus sekarang dengan abu setinggi ${number(ashHeightM)} m di atas puncak. Di ketinggian itu angin bertiup ${number(speed)} km/jam ke ${compass((Math.atan2(east, north) * 180 / Math.PI + 360) % 360)}.`,
         rows: arrivals.slice(0, 12).map(a => [a.city.name, `sekitar ${duration(approx(a.fallen))}`]), rowsTitle: 'Kota yang mulai kejatuhan abu',
-        at(place) {
-            const { fallen, overhead } = ashArrival(result, place);
-            if (fallen !== null) return { tone: 'danger', text: `Abu mulai jatuh sekitar ${duration(approx(fallen))} setelah letusan.` };
-            if (overhead !== null) return { tone: 'alert', text: `Awan abu melintas di atas sekitar ${duration(approx(overhead))} setelah letusan. Sedikit yang jatuh.` };
-            return { tone: 'clear', text: 'Tidak terkena abu pada perhitungan ini. Arah angin bisa berubah.' };
-        },
         remove: () => layer.remove(),
     };
 }
@@ -80,12 +73,6 @@ export async function lahar({ map, compute, volcano, signal }) {
         title: `Jalur lahar Gunung ${volcano.name}`,
         text: `Jalur mengikuti lembah sampai ${number(longest)} km dari puncak. Lahar bisa turun saat hujan lebat di puncak, juga ketika gunung tidak meletus.`,
         rows: [5, 10, 15, 20, 30].filter(km => km < longest).map(km => [`${km} km dari puncak`, `sekitar ${duration(Math.min(...paths.map(path => path.find(p => p.km >= km)?.minutes ?? Infinity)))}`]), rowsTitle: 'Waktu tiba tercepat',
-        at(place) {
-            const near = nearestPath(paths, place);
-            if (near.metres <= 500) return { tone: 'danger', text: `Hanya ${metres(near.metres)} dari jalur lahar. Lahar bisa tiba sekitar ${duration(near.minutes)}. Kenali jalan menjauhi sungai.` };
-            if (near.metres <= 2000) return { tone: 'alert', text: `${metres(near.metres)} dari jalur lahar terdekat. Jangan menyeberangi sungai saat hujan di puncak.` };
-            return { tone: 'clear', text: `${metres(near.metres)} dari jalur lahar terdekat pada perhitungan ini.` };
-        },
         remove() { layer.remove(); if (map.getLayer('sim-lahar-tepi')) map.removeLayer('sim-lahar-tepi'); if (map.getSource('sim-lahar-tepi')) map.removeSource('sim-lahar-tepi'); },
     };
 }
@@ -107,11 +94,6 @@ export async function tsunami({ map, compute, cities, source, signal }) {
         title: arrivals.length ? `Pantai ${arrivals[0].city.name}: sekitar ${duration(arrivals[0].minutes)}` : 'Tidak ada kota pantai yang terjangkau dalam 2 jam',
         text: `Bila gempa M ${number(source.magnitude, 1)} di titik ini menimbulkan tsunami. Yang dihitung waktu tiba gelombang pertama, bukan tingginya.`,
         rows: arrivals.slice(0, 14).map(a => [a.city.name, `sekitar ${duration(a.minutes)}`]), rowsTitle: 'Waktu tiba di kota pantai',
-        at(place) {
-            const minutes = tsunamiArrival(grid, times, place);
-            if (minutes === null) return { tone: 'clear', text: 'Lebih dari 10 km dari laut, atau gelombang belum tiba dalam 2 jam.' };
-            return { tone: minutes < 60 ? 'danger' : 'alert', text: `Gelombang pertama bisa tiba di pantai terdekat sekitar ${duration(minutes)} setelah gempa. Gempa kuat di pantai: langsung ke tempat tinggi.` };
-        },
         remove: () => layer.remove(),
     };
 }
@@ -137,11 +119,6 @@ export async function quake({ map, cities, source }) {
         title: felt.length ? `Paling kuat di ${felt[0].city.name}: ${feltAs(felt[0].mmi)[0]} MMI` : 'Kemungkinan tidak terasa di kota besar',
         text: `Perkiraan guncangan gempa M ${number(source.magnitude, 1)} pada kedalaman ${number(source.depthKm)} km. Garis biru adalah getaran yang merambat.`,
         rows: felt.slice(0, 14).map(a => [a.city.name, `${feltAs(a.mmi)[0]} MMI, ${a.seconds < 60 ? `${Math.round(a.seconds)} detik` : duration(a.seconds / 60)}`]), rowsTitle: 'Guncangan dan waktu tiba getaran',
-        at(place) {
-            const { mmi, seconds, surface } = shakingAt(source, place), [roman, words] = feltAs(mmi);
-            if (mmi < 3) return { tone: 'clear', text: `${number(surface)} km dari pusat gempa. Kemungkinan tidak terasa.` };
-            return { tone: mmi >= 6 ? 'danger' : 'alert', text: `Sekitar ${roman} MMI: ${words.toLowerCase()}. Getaran kuat tiba kira-kira ${Math.round(seconds)} detik setelah gempa.` };
-        },
         remove() { layer.remove(); for (const id of ['sim-gempa-garis', 'sim-gempa-label']) if (map.getLayer(id)) map.removeLayer(id); for (const id of ['sim-gempa', 'sim-gempa-label']) if (map.getSource(id)) map.removeSource(id); },
     };
 }

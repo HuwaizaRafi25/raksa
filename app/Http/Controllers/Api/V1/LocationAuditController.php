@@ -361,8 +361,11 @@ class LocationAuditController extends Controller
             $radius = rtrim(rtrim(number_format((float) $nearestVolcano['parsed_radius_km'], 1, ',', '.'), '0'), ',');
             $actions[] = "Jangan berada di sini. Keluar dari radius {$radius} km dari kawah Gunung {$nearestVolcano['name']} dan ikuti arahan evakuasi BPBD.";
         }
-        if (! empty($nearestVolcano['in_official_radius']) || ! empty($nearestVolcano['in_ash_plume_sector'])) {
-            $actions[] = 'Siapkan masker N95 atau kain lembap dan kacamata pelindung. Tutup ventilasi dan tandon air bersih.';
+        // Di dalam radius berarti pergi, jadi "tetap di dalam rumah" hanya untuk yang di luar radius.
+        if (! empty($nearestVolcano['in_official_radius'])) {
+            $actions[] = 'Saat keluar, jauhi lembah dan sungai yang berhulu di gunung. Pakai masker N95 atau masker yang rapat, dan kacamata pelindung.';
+        } elseif (! empty($nearestVolcano['in_ash_plume_sector'])) {
+            $actions[] = 'Saat hujan abu, tetap di dalam rumah. Tutup pintu, jendela, dan penampung air. Bila harus keluar, pakai masker N95 atau masker yang rapat, dan kacamata pelindung.';
         }
 
         // Kalimat resmi untuk KRB ini pada tingkat aktivitas sekarang.
@@ -375,22 +378,26 @@ class LocationAuditController extends Controller
         }
 
         if ($rainSlopeScore >= 4) {
-            $actions[] = 'Waspadai retakan tanah, air sungai yang tiba-tiba keruh, atau suara gemuruh. Bila muncul, segera pindah ke tempat datar yang aman.';
+            $actions[] = 'Waspadai retakan tanah, air sungai yang tiba-tiba keruh, atau suara gemuruh. Bila muncul, segera menjauh dari lereng dan ajak tetangga.';
         } elseif ($groundMovementZkgt !== null && in_array(mb_strtolower((string) ($groundMovementZkgt['unsur'] ?? '')), ['tinggi', 'menengah'], true)) {
             $actions[] = 'Jaga saluran air di sekitar lereng tetap lancar. Jangan berteduh di bawah tebing curam saat hujan deras.';
         }
 
+        $quakeProne = $earthquakeKrb !== null && preg_match('/menengah|sedang|tinggi/i', (string) ($earthquakeKrb['kelas'] ?? $earthquakeKrb['unsur'] ?? '')) === 1;
+        $drop = 'Saat gempa: merunduk, lindungi kepala di bawah meja kokoh, dan berpegangan sampai guncangan berhenti.';
+
         if ($tsunamiKrb !== null) {
-            $actions[] = 'Kenali jalur tercepat ke tempat tinggi. Bila gempa terasa kuat atau lama di pantai, segera pergi tanpa menunggu laut surut.';
+            $actions[] = ($quakeProne ? "{$drop} " : '') . 'Di pantai, bila gempa terasa kuat atau lama, segera ke tempat tinggi. Jangan menunggu sirene atau laut surut.';
+        } elseif ($quakeProne) {
+            $actions[] = $drop;
         }
 
-        if ($earthquakeKrb !== null && preg_match('/menengah|sedang|tinggi/i', (string) ($earthquakeKrb['kelas'] ?? $earthquakeKrb['unsur'] ?? '')) === 1) {
-            $actions[] = 'Ikat lemari dan rak ke dinding. Saat gempa, merunduk, berlindung di bawah meja kokoh, dan berpegangan.';
-        }
-
+        // Persiapan mengisi sisa tempat, sesudah semua yang menyelamatkan nyawa.
         $defaults = [
+            ...($quakeProne ? ['Dari sekarang: tempelkan lemari dan rak ke dinding dengan paku atau pengikat, supaya tidak menimpa orang saat gempa.'] : []),
+            ...($tsunamiKrb !== null ? ['Dari sekarang: kenali jalur tercepat ke tempat tinggi, lalu coba jalan kaki bersama keluarga.'] : []),
             'Simpan titik kumpul dan kontak luar kota di Siaga keluarga, supaya tetap bisa dibuka tanpa sinyal.',
-            'Siapkan tas siaga untuk tiga hari: air minum, senter, peluit, masker, dan salinan dokumen penting.',
+            'Siapkan tas siaga untuk tiga hari: air minum, makanan, obat, senter, radio, peluit, masker, dan salinan dokumen.',
             'Ikuti informasi resmi dari PVMBG, BMKG, dan BPBD setempat.',
         ];
 

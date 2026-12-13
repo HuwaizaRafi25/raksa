@@ -223,13 +223,13 @@ class GroundedExplainerService
 
         $lower = mb_strtolower($combinedText);
         if (count($actions) < 3 && (preg_match('/\babu\b/u', $lower) === 1 || str_contains($lower, 'erupsi') || str_contains($lower, 'vona'))) {
-            $actions[] = 'Gunakan masker N95/kain lembap dan kacamata pelindung bila terjadi hujan abu, serta tutup tandon air.';
+            $actions[] = 'Saat hujan abu, tetap di dalam rumah dan tutup penampung air. Bila harus keluar, pakai masker N95 atau masker yang rapat, dan kacamata pelindung.';
         }
         if (count($actions) < 3 && (str_contains($lower, 'lahar') || str_contains($lower, 'sungai') || str_contains($lower, 'longsor'))) {
             $actions[] = 'Jauhi lembah sungai berhulu gunung dan tebing curam terutama saat hujan deras mengguyur wilayah hulu.';
         }
         if (count($actions) < 3 && (str_contains($lower, 'gempa') || str_contains($lower, 'tsunami'))) {
-            $actions[] = 'Lakukan Drop-Cover-Hold saat guncangan berlangsung; bila berada di pesisir dan guncangan kuat/lama, segera menuju dataran tinggi.';
+            $actions[] = 'Saat guncangan: merunduk, lindungi kepala, berpegangan. Di pantai, bila guncangan kuat atau lama, segera ke tempat tinggi.';
         }
 
         $defaults = [

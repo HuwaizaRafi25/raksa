@@ -1,4 +1,4 @@
-{{-- Kendali peta: peta rawan, lapisan, keterangan, dan alat. Sama persis di halaman Peta dan Simulasi. --}}
+{{-- Kendali peta: peta rawan, lapisan, keterangan, dan alat. Dipakai halaman Peta dan Simulasi; `events=false` membuang saringan kejadian dan gunung yang tidak ada gunanya di simulasi. --}}
 @props(['events' => true])
 @php
     $krb = ['krb-gunung' => ['Gunung api', 'mountain'], 'krb-gempa' => ['Gempa', 'activity'], 'krb-tsunami' => ['Tsunami', 'waves'], 'krb-longsor' => ['Longsor', 'landslide'], 'krb-likuefaksi' => ['Likuefaksi', 'droplets']];
@@ -36,13 +36,13 @@
             <label class="layer-row"><input type="checkbox" data-line="megathrust"><i class="swatch swatch-mega" aria-hidden="true"></i><span>Zona megathrust</span></label>
             <label class="layer-row"><input type="checkbox" data-krb-check="tinggi-tsunami"><i class="swatch swatch-height" aria-hidden="true"></i><span>Kemungkinan tinggi tsunami</span></label>
         </fieldset>
+        @if ($events)
         <fieldset>
             <legend>Gunung api menurut tingkat</legend>
             @foreach ([4 => 'Awas', 3 => 'Siaga', 2 => 'Waspada', 1 => 'Normal', 0 => 'Belum diketahui'] as $level => $name)
             <label class="layer-row"><input type="checkbox" checked value="{{ $level }}" data-volcano-level><i class="level-icon" data-level="{{ $level }}" aria-hidden="true">{{ ['', 'I', 'II', 'III', 'IV'][$level] }}</i><span>{{ $name }}</span><b data-level-count="{{ $level }}"></b></label>
             @endforeach
         </fieldset>
-        @if ($events)
         <fieldset>
             <legend>Kejadian</legend>
             <label class="layer-row"><input type="checkbox" data-layer="hujan"><i class="swatch swatch-rain" aria-hidden="true"></i><span>Peringatan hujan lebat (BMKG)</span></label>

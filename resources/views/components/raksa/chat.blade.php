@@ -1,5 +1,5 @@
-{{-- Tanya RAKSA. Di halaman peta tombolnya tidak tampil agar tidak menutup alat peta; dibuka lewat Ctrl K. Lihat resources/js/ui/chat.js. --}}
-@unless (View::hasSection('shell'))
+{{-- Tanya RAKSA. Tombolnya tidak tampil di halaman peta (menutup alat peta) dan Cek kabar (isinya sudah sama); tetap bisa dibuka lewat Ctrl K. Lihat resources/js/ui/chat.js. --}}
+@unless (View::hasSection('shell') || request()->routeIs('cek-fakta'))
 <button type="button" class="chat-fab" data-chat-open aria-haspopup="dialog"><x-raksa.icon name="message" class="size-6" /><span>Tanya RAKSA</span></button>
 @endunless
 <dialog class="chat" data-chat aria-labelledby="chat-judul">
