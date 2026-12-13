@@ -8,8 +8,11 @@ use App\Models\HazardEvent;
 use App\Models\Volcano;
 use App\Services\External\ExternalDataClient;
 use App\Services\Security\HtmlSanitizerService;
+use App\Services\Upstream\DataOrigin;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use SimpleXMLElement;
 use Throwable;
 
 class MagmaSyncService
@@ -49,7 +52,7 @@ class MagmaSyncService
             }
 
             $code = strtoupper(trim((string) $row['ga_code']));
-            $level = max(1, min(4, (int) ($row['ga_status'] ?? 1)));
+            $level = $this->parseLevel($row['ga_status'] ?? null);
             $coords = $this->sanitizeCoords($row['ga_lat_gapi'] ?? null, $row['ga_lon_gapi'] ?? null);
             if ($coords === null) {
                 continue;
@@ -58,7 +61,7 @@ class MagmaSyncService
             $sinceDate = $row['since']['date'] ?? null;
             $timezone = $row['since']['timezone'] ?? 'Asia/Jakarta';
 
-            Volcano::updateOrCreate(
+            Volcano::anyOrigin()->updateOrCreate(
                 ['code' => $code],
                 [
                     'smithsonian_id' => isset($row['smithsonian_id']) ? (int) $row['smithsonian_id'] : null,
@@ -70,11 +73,12 @@ class MagmaSyncService
                     'elevation_m' => (int) round((float) ($row['ga_elev_gapi'] ?? 0)),
                     // Status resmi PVMBG (Read-Only Verbatim, Pasal 8.2)
                     'activity_level' => $level,
-                    'status_label' => self::STATUS_LABELS[$level],
+                    'status_label' => $level !== null ? self::STATUS_LABELS[$level] : null,
                     'status_since' => $this->parseDateOnly($sinceDate),
                     'timezone' => is_string($timezone) && $timezone !== '' ? $timezone : 'Asia/Jakarta',
                     'has_vona' => (bool) ($row['has_vona'] ?? false),
-                    'synced_at' => now(),
+                    'synced_at' => $this->syncedAt($res),
+                    'origin' => DataOrigin::primary(),
                 ]
             );
             $count++;
@@ -111,7 +115,7 @@ class MagmaSyncService
                 continue;
             }
 
-            $level = max(1, min(4, (int) ($ga['status'] ?? 1)));
+            $level = $this->parseLevel($ga['status'] ?? null);
             $coords = $this->sanitizeCoords(
                 $ga['koordinat']['latitude'] ?? null,
                 $ga['koordinat']['longitude'] ?? null
@@ -151,12 +155,13 @@ class MagmaSyncService
                 'name' => (string) ($ga['nama'] ?? $code),
                 'elevation_m' => (int) round((float) ($ga['elevation'] ?? 0)),
                 'activity_level' => $level,
-                'status_label' => self::STATUS_LABELS[$level],
+                'status_label' => $level !== null ? self::STATUS_LABELS[$level] : null,
                 'latest_var_notice' => $noticeNumber !== '' ? $noticeNumber : null,
                 'latest_var_json' => $varJson,
-                'parsed_radius_km' => $this->extractRadiusKm($rekomendasiVerbatim),
+                'parsed_radius_km' => Volcano::radiusIn($rekomendasiVerbatim),
                 'official_published_at' => $publishedAt,
-                'synced_at' => now(),
+                'synced_at' => $this->syncedAt($res),
+                'origin' => DataOrigin::primary(),
             ];
 
             if ($coords !== null) {
@@ -164,7 +169,7 @@ class MagmaSyncService
                 $attributes['lon'] = $coords['lon'];
             }
 
-            $existing = Volcano::find($code);
+            $existing = Volcano::anyOrigin()->find($code);
             if ($existing) {
                 $existing->update($attributes);
             } elseif ($coords !== null) {
@@ -182,9 +187,9 @@ class MagmaSyncService
      *
      * @return array{synced: int, newly_created_ids: array<int, string>, ok: bool}
      */
-    public function syncVolcanoVen(): array
+    public function syncVolcanoVen(int $pages = 1): array
     {
-        $res = $this->magma->getVolcanoVen(1);
+        $res = $this->fetchPages(fn (int $page): array => $this->magma->getVolcanoVen($page), $pages);
         if (! $res['ok'] || ! is_array($res['data'])) {
             return ['synced' => 0, 'newly_created_ids' => [], 'ok' => false];
         }
@@ -210,7 +215,7 @@ class MagmaSyncService
             $amplitudeMm = $this->extractVenAmplitudeMm($instText);
 
             // Ambil poligon CAP XML resmi PVMBG (jika tersedia) & balik lat,lon -> [lon,lat]
-            $existing = HazardEvent::where('domain', 'volcano_ven')
+            $existing = HazardEvent::anyOrigin()->where('domain', 'volcano_ven')
                 ->where('external_id', $externalId)
                 ->first();
 
@@ -227,7 +232,11 @@ class MagmaSyncService
             $volcanoName = (string) ($row['nama_gunung_api'] ?? 'Gunung Api');
             $summary = trim(implode(' ', array_filter([$visualText, $instText])));
 
-            $event = HazardEvent::updateOrCreate(
+            if ($publishedAt === null) {
+                continue;
+            }
+
+            $event = HazardEvent::anyOrigin()->updateOrCreate(
                 [
                     'domain' => 'volcano_ven',
                     'external_id' => $externalId,
@@ -238,8 +247,8 @@ class MagmaSyncService
                     'severity_code' => $row['tingkat_aktivitas'] ?? null,
                     'lat' => $coords['lat'] ?? null,
                     'lon' => $coords['lon'] ?? null,
-                    'metric_primary' => $ashHeightM,
-                    'metric_secondary' => $amplitudeMm,
+                    'metric_primary' => $ashHeightM ?? $existing?->metric_primary,
+                    'metric_secondary' => $amplitudeMm ?? $existing?->metric_secondary,
                     'tsunami_potential' => false,
                     'is_hoax_clarification' => false,
                     'polygon_geojson' => $polygonGeoJson,
@@ -248,9 +257,10 @@ class MagmaSyncService
                     'photo_url' => $row['foto'] ?? ($row['share']['photo'] ?? null),
                     'source_label' => config('raksa.attribution.primary_source'),
                     'source_url' => $row['share']['url'] ?? null,
-                    'raw_payload' => $row,
+                    'raw_payload' => [...($existing?->raw_payload ?? []), ...$row],
                     'official_published_at' => $publishedAt,
-                    'synced_at' => now(),
+                    'synced_at' => $this->syncedAt($res),
+                    'origin' => DataOrigin::primary(),
                 ]
             );
 
@@ -268,9 +278,9 @@ class MagmaSyncService
      *
      * @return array{synced: int, newly_created_ids: array<int, string>, ok: bool}
      */
-    public function syncVolcanoVona(): array
+    public function syncVolcanoVona(int $pages = 1): array
     {
-        $res = $this->magma->getVolcanoVona(1);
+        $res = $this->fetchPages(fn (int $page): array => $this->magma->getVolcanoVona($page), $pages);
         if (! $res['ok'] || ! is_array($res['data'])) {
             return ['synced' => 0, 'newly_created_ids' => [], 'ok' => false];
         }
@@ -288,7 +298,7 @@ class MagmaSyncService
                 continue;
             }
 
-            $externalId = (string) ($row['uuid'] ?? $row['noticenumber'] ?? '');
+            $externalId = (string) ($row['noticenumber'] ?? $row['uuid'] ?? '');
             if ($externalId === '') {
                 continue;
             }
@@ -307,7 +317,11 @@ class MagmaSyncService
             $colorCode = strtoupper((string) ($row['cu_code'] ?? 'UNKNOWN'));
             $publishedAt = $this->parseTimestamp($row['issued_utc'] ?? ($row['issued'] ?? null), 'UTC');
 
-            $event = HazardEvent::updateOrCreate(
+            if ($publishedAt === null) {
+                continue;
+            }
+
+            $event = HazardEvent::anyOrigin()->updateOrCreate(
                 [
                     'domain' => 'volcano_vona',
                     'external_id' => $externalId,
@@ -327,9 +341,10 @@ class MagmaSyncService
                     'photo_url' => null,
                     'source_label' => config('raksa.attribution.primary_source'),
                     'source_url' => $row['share']['url'] ?? null,
-                    'raw_payload' => $row,
+                    'raw_payload' => [...(HazardEvent::anyOrigin()->where('domain', 'volcano_vona')->where('external_id', $externalId)->first()?->raw_payload ?? []), ...$row],
                     'official_published_at' => $publishedAt,
-                    'synced_at' => now(),
+                    'synced_at' => $this->syncedAt($res),
+                    'origin' => DataOrigin::primary(),
                 ]
             );
 
@@ -348,9 +363,9 @@ class MagmaSyncService
      *
      * @return array{synced: int, ok: bool}
      */
-    public function syncGroundMovements(): array
+    public function syncGroundMovements(int $pages = 1): array
     {
-        $res = $this->magma->getGroundMovements(1);
+        $res = $this->fetchPages(fn (int $page): array => $this->magma->getGroundMovements($page), $pages);
         if (! $res['ok'] || ! is_array($res['data'])) {
             return ['synced' => 0, 'ok' => false];
         }
@@ -385,7 +400,13 @@ class MagmaSyncService
                 $row['time_zone'] ?? 'WIB'
             );
 
-            HazardEvent::updateOrCreate(
+            if ($publishedAt === null) {
+                continue;
+            }
+
+            $detail = $this->groundMovementDetail($externalId, $row);
+
+            HazardEvent::anyOrigin()->updateOrCreate(
                 [
                     'domain' => 'landslide',
                     'external_id' => $externalId,
@@ -400,14 +421,15 @@ class MagmaSyncService
                     'metric_secondary' => null,
                     'tsunami_potential' => false,
                     'is_hoax_clarification' => false,
-                    'summary_text' => $this->sanitizer->toPlainText($row['deskripsi'] ?? null),
-                    'recommendation_text' => $this->sanitizer->sanitizeHtmlOrArray($row['rekomendasi'] ?? null),
+                    'summary_text' => $this->sanitizer->sanitizeHtml($detail['deskripsi'] ?? $row['deskripsi'] ?? null),
+                    'recommendation_text' => $this->sanitizer->sanitizeHtmlOrArray($detail['rekomendasi'] ?? $row['rekomendasi'] ?? null),
                     'photo_url' => $row['thumbnail'] ?? null,
                     'source_label' => config('raksa.attribution.primary_source'),
-                    'source_url' => $row['url'] ?? ($row['share']['url'] ?? null),
-                    'raw_payload' => array_merge($row, ['enriched_zkgt' => $zkgtLevel]),
+                    'source_url' => $row['share']['url'] ?? null,
+                    'raw_payload' => array_merge($row, ['enriched_zkgt' => $zkgtLevel, 'detail' => $detail]),
                     'official_published_at' => $publishedAt,
-                    'synced_at' => now(),
+                    'synced_at' => $this->syncedAt($res),
+                    'origin' => DataOrigin::primary(),
                 ]
             );
 
@@ -418,13 +440,40 @@ class MagmaSyncService
     }
 
     /**
+     * Daftar hanya memuat potongan laporan. Isi lengkap dan fotonya diambil sekali per laporan, lalu diulang bila laporannya diperbarui.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array{deskripsi: ?string, rekomendasi: array<int, string>, foto: array<int, string>}|null
+     */
+    private function groundMovementDetail(string $id, array $row): ?array
+    {
+        $stored = HazardEvent::anyOrigin()->where('domain', 'landslide')->where('external_id', $id)->first()?->raw_payload;
+        if (is_array($stored['detail'] ?? null) && ($stored['updated_at'] ?? null) === ($row['updated_at'] ?? null)) {
+            return $stored['detail'];
+        }
+
+        $res = $this->magma->getGroundMovementDetail($id);
+        $data = $res['ok'] && is_array($res['data']['data'] ?? null) ? $res['data']['data'] : null;
+        if ($data === null) {
+            return $stored['detail'] ?? null;
+        }
+        $strings = static fn (mixed $list): array => array_values(array_filter(is_array($list) ? $list : [], is_string(...)));
+
+        return [
+            'deskripsi' => is_string($data['laporan']['deskripsi'] ?? null) ? $data['laporan']['deskripsi'] : null,
+            'rekomendasi' => $strings($data['rekomendasi'] ?? null),
+            'foto' => array_slice($strings($data['laporan']['foto_kejadian'] ?? null), 0, 8),
+        ];
+    }
+
+    /**
      * Sinkronisasi kajian gempa bumi & tsunami resmi PVMBG (`/api/v2/earthquake-tsunami`).
      *
      * @return array{synced: int, newly_created_ids: array<int, string>, ok: bool}
      */
-    public function syncEarthquakeMagma(): array
+    public function syncEarthquakeMagma(int $pages = 1): array
     {
-        $res = $this->magma->getEarthquakeTsunami(1);
+        $res = $this->fetchPages(fn (int $page): array => $this->magma->getEarthquakeTsunami($page), $pages);
         if (! $res['ok'] || ! is_array($res['data'])) {
             return ['synced' => 0, 'newly_created_ids' => [], 'ok' => false];
         }
@@ -450,7 +499,11 @@ class MagmaSyncService
                 $row['time_zone'] ?? ($row['zone'] ?? 'WIB')
             );
 
-            $event = HazardEvent::updateOrCreate(
+            if ($publishedAt === null) {
+                continue;
+            }
+
+            $event = HazardEvent::anyOrigin()->updateOrCreate(
                 [
                     'domain' => 'earthquake_magma',
                     'external_id' => (string) $row['id'],
@@ -469,10 +522,11 @@ class MagmaSyncService
                     'recommendation_text' => $this->sanitizer->sanitizeHtml($row['rekomendasi'] ?? null),
                     'photo_url' => $row['thumbnail'] ?? null,
                     'source_label' => config('raksa.attribution.primary_source'),
-                    'source_url' => $row['url'] ?? ($row['share']['url'] ?? null),
+                    'source_url' => $row['share']['url'] ?? null,
                     'raw_payload' => $row,
                     'official_published_at' => $publishedAt,
-                    'synced_at' => now(),
+                    'synced_at' => $this->syncedAt($res),
+                    'origin' => DataOrigin::primary(),
                 ]
             );
 
@@ -500,6 +554,7 @@ class MagmaSyncService
 
         $rawQuakes = [];
         foreach ($sources as $res) {
+            $fetchedAt = $this->syncedAt($res);
             if (! $res['ok'] || ! is_array($res['data'])) {
                 continue;
             }
@@ -513,11 +568,11 @@ class MagmaSyncService
             if (array_is_list($gempaNode)) {
                 foreach ($gempaNode as $g) {
                     if (is_array($g)) {
-                        $rawQuakes[] = $g;
+                        $rawQuakes[] = $g + ['_fetched_at' => $fetchedAt];
                     }
                 }
             } else {
-                $rawQuakes[] = $gempaNode;
+                $rawQuakes[] = $gempaNode + ['_fetched_at' => $fetchedAt];
             }
         }
 
@@ -551,7 +606,13 @@ class MagmaSyncService
             $wilayah = (string) ($q['Wilayah'] ?? 'Wilayah Indonesia');
             $shakemap = ! empty($q['Shakemap']) ? "{$baseTews}/{$q['Shakemap']}" : null;
 
-            $event = HazardEvent::updateOrCreate(
+            $publishedAt = $this->parseTimestamp($dateTimeIso, 'UTC');
+
+            if ($publishedAt === null) {
+                continue;
+            }
+
+            $event = HazardEvent::anyOrigin()->updateOrCreate(
                 [
                     'domain' => 'earthquake_bmkg',
                     'external_id' => $externalId,
@@ -575,9 +636,10 @@ class MagmaSyncService
                     'photo_url' => $shakemap,
                     'source_label' => 'BMKG (data.bmkg.go.id)',
                     'source_url' => 'https://inatews.bmkg.go.id',
-                    'raw_payload' => $q,
-                    'official_published_at' => $this->parseTimestamp($dateTimeIso, 'UTC'),
-                    'synced_at' => now(),
+                    'raw_payload' => array_diff_key($q, ['_fetched_at' => true]),
+                    'official_published_at' => $publishedAt,
+                    'synced_at' => $q['_fetched_at'],
+                    'origin' => DataOrigin::BMKG,
                 ]
             );
 
@@ -621,7 +683,7 @@ class MagmaSyncService
 
             // Ambil detail jika terindikasi Hoaks/Klarifikasi atau belum tersimpan, agar tags & isi lengkap
             $isHoaxByTitle = preg_match('/\b(hoaks|hoax|klarifikasi|disinformasi|tidak benar)\b/i', $title) === 1;
-            $existing = HazardEvent::where('domain', 'press_release')
+            $existing = HazardEvent::anyOrigin()->where('domain', 'press_release')
                 ->where('external_id', (string) $row['id'])
                 ->first();
 
@@ -652,7 +714,13 @@ class MagmaSyncService
                 }
             }
 
-            HazardEvent::updateOrCreate(
+            $publishedAt = $this->parseTimestamp($row['date'] ?? null, 'UTC');
+
+            if ($publishedAt === null) {
+                continue;
+            }
+
+            HazardEvent::anyOrigin()->updateOrCreate(
                 [
                     'domain' => 'press_release',
                     'external_id' => (string) $row['id'],
@@ -673,8 +741,9 @@ class MagmaSyncService
                     'source_label' => config('raksa.attribution.primary_source'),
                     'source_url' => $row['detail_url'] ?? null,
                     'raw_payload' => $mergedRaw,
-                    'official_published_at' => $this->parseTimestamp($row['date'] ?? null, 'UTC'),
-                    'synced_at' => now(),
+                    'official_published_at' => $publishedAt,
+                    'synced_at' => $this->syncedAt($res),
+                    'origin' => DataOrigin::primary(),
                 ]
             );
 
@@ -682,6 +751,213 @@ class MagmaSyncService
         }
 
         return ['synced' => $count, 'ok' => true];
+    }
+
+    /**
+     * Sinkronisasi feed CAP publik resmi PVMBG (letusan & VONA). Tidak memerlukan login,
+     * sehingga kabar letusan tetap masuk walaupun token MAGMA habis.
+     *
+     * @return array{synced: int, newly_created_ids: array<int, string>, ok: bool}
+     */
+    public function syncCapFeed(): array
+    {
+        $res = $this->magma->getCapFeed();
+        $feed = $res['ok'] ? $this->parseXml($res['data']) : null;
+        if ($feed === null) {
+            return ['synced' => 0, 'newly_created_ids' => [], 'ok' => false];
+        }
+
+        $references = $this->ensureReferenceVolcanoes($this->syncedAt($res));
+        $origin = DataOrigin::visible()[0];
+        $count = 0;
+        $newIds = [];
+
+        foreach ($feed->xpath('//*[local-name()="entry"]/*[local-name()="id"]') ?: [] as $idNode) {
+            if (preg_match('/^urn:magma:(ven|vona):([A-Za-z0-9-]{4,100})$/', trim((string) $idNode), $m) !== 1) {
+                continue;
+            }
+
+            $domain = "volcano_{$m[1]}";
+            $existing = HazardEvent::anyOrigin()->where('domain', $domain)->where('external_id', $m[2])->first();
+            // Baris dari API berlogin belum punya rincian CAP (arah abu, durasi), jadi tetap dibaca sekali.
+            if ($existing !== null && $existing->origin === $origin && ($existing->raw_payload['via'] ?? null) === 'cap') {
+                $existing->update(['synced_at' => $this->syncedAt($res)]);
+                $count++;
+
+                continue;
+            }
+
+            $doc = $m[1] === 'ven' ? $this->magma->getCapVen($m[2]) : $this->magma->getCapVona($m[2]);
+            $alert = $doc['ok'] ? $this->parseCapAlert($doc['data']) : null;
+            if ($alert === null) {
+                continue;
+            }
+
+            $volcano = $references->firstWhere('smithsonian_id', $alert['smithsonian_id']);
+            $name = $volcano?->name ?? $alert['volcano_name'];
+            $isVen = $m[1] === 'ven';
+            $color = strtoupper((string) ($alert['parameters']['aviation_color_code'] ?? 'UNKNOWN'));
+            $ash = (float) ($alert['parameters']['ash_height_m'] ?? 0);
+            $amplitude = (float) ($alert['parameters']['amplitude_mm'] ?? 0);
+
+            $event = HazardEvent::anyOrigin()->updateOrCreate(
+                ['domain' => $domain, 'external_id' => $m[2]],
+                [
+                    'volcano_code' => $volcano?->code,
+                    'title' => $isVen ? "Erupsi Teramati: Gunung {$name}" : "VONA {$color}: Gunung {$name}",
+                    'severity_code' => $isVen ? mb_strimwidth((string) ($alert['parameters']['alert_level'] ?? ''), 0, 32) ?: null : $color,
+                    'lat' => $volcano?->lat,
+                    'lon' => $volcano?->lon,
+                    // 0 pada CAP berarti kolom abu tidak teramati, bukan abu setinggi 0 meter.
+                    'metric_primary' => $ash > 0 ? $ash : null,
+                    'metric_secondary' => $amplitude > 0 ? $amplitude : null,
+                    'tsunami_potential' => false,
+                    'is_hoax_clarification' => false,
+                    'polygon_geojson' => $isVen ? $this->capPolygonGeoJson($doc['data']) : null,
+                    'summary_text' => $alert['description'],
+                    'recommendation_text' => $alert['instruction'],
+                    'photo_url' => null,
+                    'source_label' => config('raksa.attribution.primary_source'),
+                    'source_url' => $alert['web'],
+                    'raw_payload' => [...($existing?->raw_payload ?? []), 'via' => 'cap', 'area' => $alert['area'], ...$alert['parameters']],
+                    'official_published_at' => $alert['sent'],
+                    'synced_at' => $this->syncedAt($res),
+                    'origin' => $origin,
+                ]
+            );
+
+            if ($event->wasRecentlyCreated) {
+                $newIds[] = (string) $event->id;
+            }
+            if ($isVen && $volcano !== null) {
+                $this->applyCapLevel($volcano, $alert);
+            }
+            $count++;
+        }
+
+        return ['synced' => $count, 'newly_created_ids' => $newIds, 'ok' => true];
+    }
+
+    /**
+     * Pastikan 69 gunung api acuan ada di database. Tingkat aktivitas sengaja null:
+     * hanya laporan resmi yang boleh mengisinya.
+     *
+     * @return Collection<int, Volcano>
+     */
+    private function ensureReferenceVolcanoes(Carbon $syncedAt): Collection
+    {
+        $visible = Volcano::all()->keyBy('code');
+        $rows = json_decode((string) file_get_contents(database_path('data/volcano_reference.json')), true) ?: [];
+
+        foreach ($rows as $row) {
+            if ($visible->has($row['code'])) {
+                continue;
+            }
+            Volcano::anyOrigin()->updateOrCreate(['code' => $row['code']], [
+                ...$row,
+                'activity_level' => null,
+                'status_label' => 'Tingkat belum diketahui',
+                'status_since' => null,
+                'has_vona' => false,
+                'latest_var_notice' => null,
+                'latest_var_json' => null,
+                'parsed_radius_km' => null,
+                'official_published_at' => null,
+                'synced_at' => $syncedAt,
+                'origin' => DataOrigin::visible()[0],
+            ]);
+        }
+
+        return Volcano::all();
+    }
+
+    /** @param array<string, mixed> $alert */
+    private function applyCapLevel(Volcano $volcano, array $alert): void
+    {
+        $levels = ['I' => 1, 'II' => 2, 'III' => 3, 'IV' => 4];
+        if (preg_match('/Level\s+(IV|III|II|I)\b/i', (string) ($alert['parameters']['alert_level'] ?? ''), $m) !== 1) {
+            return;
+        }
+        if ($volcano->official_published_at !== null && $volcano->official_published_at->gte($alert['sent'])) {
+            return;
+        }
+
+        $level = $levels[strtoupper($m[1])];
+        $volcano->update([
+            'activity_level' => $level,
+            'status_label' => self::STATUS_LABELS[$level],
+            'parsed_radius_km' => Volcano::radiusIn($alert['instruction']),
+            'latest_var_json' => [...($volcano->latest_var_json ?? []), 'recommendation_verbatim' => $alert['instruction']],
+            'official_published_at' => $alert['sent'],
+            'synced_at' => now(),
+        ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function parseCapAlert(mixed $body): ?array
+    {
+        $xml = $this->parseXml($body);
+        if ($xml === null) {
+            return null;
+        }
+
+        $text = static fn (string $name): ?string => trim((string) ($xml->xpath("//*[local-name()='{$name}']")[0] ?? '')) ?: null;
+        $sent = $this->parseTimestamp($text('sent'), 'UTC');
+        if ($sent === null) {
+            return null;
+        }
+
+        $parameters = [];
+        foreach ($xml->xpath('//*[local-name()="parameter"]') ?: [] as $node) {
+            $children = $node->children('urn:oasis:names:tc:emergency:cap:1.2');
+            $parameters[(string) $children->valueName] = trim((string) $children->value);
+        }
+        $geocode = trim((string) ($xml->xpath('//*[local-name()="geocode"]/*[local-name()="value"]')[0] ?? ''));
+        $web = $text('web');
+
+        return [
+            'sent' => $sent,
+            'smithsonian_id' => ctype_digit($geocode) ? (int) $geocode : null,
+            'volcano_name' => trim(explode('—', (string) $text('headline'))[0]) ?: 'Gunung Api',
+            'area' => $text('areaDesc'),
+            'description' => $this->sanitizer->toPlainText($text('description')),
+            'instruction' => $this->sanitizer->toPlainText($text('instruction')),
+            'web' => $web !== null && str_starts_with($web, 'https://') ? $web : null,
+            'parameters' => $parameters,
+        ];
+    }
+
+    private function parseXml(mixed $body): ?SimpleXMLElement
+    {
+        if (! is_string($body) || trim($body) === '') {
+            return null;
+        }
+
+        $xml = simplexml_load_string($body, SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOCDATA | LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return $xml === false ? null : $xml;
+    }
+
+    /**
+     * Gabungkan beberapa halaman. Halaman pertama wajib berhasil; kegagalan halaman lanjutan
+     * hanya memotong riwayat, tidak membuang data yang sudah diterima.
+     *
+     * @param  callable(int): array<string, mixed>  $fetch
+     * @return array<string, mixed>
+     */
+    private function fetchPages(callable $fetch, int $pages): array
+    {
+        $res = $fetch(1);
+        for ($page = 2; $page <= $pages && $res['ok'] && is_array($res['data']['data'] ?? null); $page++) {
+            $next = $fetch($page);
+            $items = $next['data']['data'] ?? null;
+            if (! $next['ok'] || ! is_array($items) || $items === []) {
+                break;
+            }
+            $res['data']['data'] = [...$res['data']['data'], ...$items];
+        }
+
+        return $res;
     }
 
     /**
@@ -693,17 +969,16 @@ class MagmaSyncService
     public function fetchCapVenPolygonGeoJson(string $venUuid): ?array
     {
         $res = $this->magma->getCapVen($venUuid);
-        if (! $res['ok'] || ! is_string($res['data']) || trim($res['data']) === '') {
-            return null;
-        }
 
+        return $res['ok'] ? $this->capPolygonGeoJson($res['data'], $venUuid) : null;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function capPolygonGeoJson(mixed $body, string $venUuid = ''): ?array
+    {
         try {
-            $xml = simplexml_load_string(
-                $res['data'],
-                'SimpleXMLElement',
-                LIBXML_NONET | LIBXML_NOCDATA | LIBXML_NOERROR | LIBXML_NOWARNING
-            );
-            if ($xml === false) {
+            $xml = $this->parseXml($body);
+            if ($xml === null) {
                 return null;
             }
 
@@ -792,6 +1067,14 @@ class MagmaSyncService
      * @param  array<int, mixed>  $lines
      * @return array<int, array{type: string, count: int, max_amp_mm: float|null, raw: string}>
      */
+    /** Tingkat yang hilang atau di luar 1..4 tetap "belum diketahui", tidak pernah ditebak menjadi Normal. */
+    private function parseLevel(mixed $value): ?int
+    {
+        $level = is_numeric($value) ? (int) $value : 0;
+
+        return $level >= 1 && $level <= 4 ? $level : null;
+    }
+
     private function parseVarSeismicity(array $lines): array
     {
         $parsed = [];
@@ -825,32 +1108,13 @@ class MagmaSyncService
         return $parsed;
     }
 
-    /**
-     * Mengekstrak radius bahaya terbesar (km) dari teks rekomendasi resmi PVMBG (bukan pengubah status!).
-     */
-    private function extractRadiusKm(?string $recommendation): ?float
-    {
-        if ($recommendation === null || $recommendation === '') {
-            return null;
-        }
-
-        if (preg_match_all('/radius\s+(?:sejauh\s+)?(\d+(?:[.,]\d+)?)\s*km/iu', $recommendation, $matches) > 0) {
-            $values = array_map(static fn (string $v): float => (float) str_replace(',', '.', $v), $matches[1]);
-            $max = max($values);
-
-            return $max > 0 && $max <= 50 ? $max : null;
-        }
-
-        return null;
-    }
-
     private function extractVenAshHeightM(?string $visual): ?float
     {
         if ($visual === null) {
             return null;
         }
 
-        if (preg_match('/(?:±|\+/-|sekitar)?\s*(\d+(?:[.,]\d+)?)\s*m\s+di\s+atas\s+puncak/iu', $visual, $m) === 1) {
+        if (preg_match('~(?:±|\+/-|sekitar)?\s*(\d+(?:[.,]\d+)?)\s*m\s+di\s+atas\s+puncak~iu', $visual, $m) === 1) {
             return (float) str_replace(',', '.', $m[1]);
         }
 
@@ -912,12 +1176,25 @@ class MagmaSyncService
         }
     }
 
-    private function parseVarPublishedAt(string $noticeNumber, mixed $tanggal): Carbon
+    /**
+     * Waktu data benar-benar diambil dari hulu. Saat proxy menyajikan cache lama,
+     * nilainya tetap waktu lama sehingga tidak tampil LIVE.
+     *
+     * @param  array<string, mixed>  $res
+     */
+    private function syncedAt(array $res): Carbon
+    {
+        $value = $res['freshness']['server_synced_at'] ?? null;
+
+        return is_string($value) ? Carbon::parse($value)->utc() : now();
+    }
+
+    private function parseVarPublishedAt(string $noticeNumber, mixed $tanggal): ?Carbon
     {
         // Format noticenumber VAR: YYYYMMDDHH00 (12 digit)
         if (preg_match('/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/', $noticeNumber, $m) === 1) {
             try {
-                return Carbon::create((int) $m[1], (int) $m[2], (int) $m[3], (int) $m[4], (int) $m[5], 0, 'Asia/Jakarta');
+                return Carbon::create((int) $m[1], (int) $m[2], (int) $m[3], (int) $m[4], (int) $m[5], 0, 'Asia/Jakarta')->utc();
             } catch (Throwable) {
                 // fallback ke tanggal di bawah
             }
@@ -926,10 +1203,14 @@ class MagmaSyncService
         return $this->parseTimestamp($tanggal, 'WIB');
     }
 
-    private function parseTimestamp(mixed $value, string $tzHint = 'WIB'): Carbon
+    /**
+     * Selalu mengembalikan UTC (zona aplikasi & database). Waktu yang tidak terbaca
+     * menghasilkan null; waktu resmi tidak boleh dikarang.
+     */
+    private function parseTimestamp(mixed $value, string $tzHint = 'WIB'): ?Carbon
     {
         if (! is_string($value) || trim($value) === '') {
-            return now();
+            return null;
         }
 
         $tzMap = [
@@ -943,12 +1224,12 @@ class MagmaSyncService
         try {
             // Jika string sudah punya offset/Z (ISO 8601), Carbon akan menghormati offset aslinya
             if (preg_match('/(Z|[+-]\d{2}:?\d{2})$/', trim($value)) === 1) {
-                return Carbon::parse($value)->timezone('Asia/Jakarta');
+                return Carbon::parse($value)->utc();
             }
 
-            return Carbon::parse($value, $tz)->timezone('Asia/Jakarta');
+            return Carbon::parse($value, $tz)->utc();
         } catch (Throwable) {
-            return now();
+            return null;
         }
     }
 }

@@ -1,0 +1,47 @@
+/* Siaga keluarga */
+.family { display: grid; gap: 3rem 4.5rem; }
+.family > * { min-width: 0; }
+.family-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; min-height: 2.75rem; }
+.family-list { margin-block: 0.75rem; border-top: 2px solid var(--raksa-text-primary); }
+.family-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: center; padding-block: 1rem; border-bottom: 1px solid var(--raksa-border); }
+.family-list h3 { font-size: 1.1875rem; overflow-wrap: anywhere; }
+.family-list .family-state { grid-column: 1 / -1; padding-left: 0.875rem; border-left: 5px solid var(--raksa-unavailable-border); }
+.family-list .family-state[data-tone="clear"] { border-color: #0072B2; }
+.family-list .family-state[data-tone="alert"] { border-color: #D55E00; }
+.family-list .family-state[data-tone="danger"] { border-color: #A3123A; }
+.family-state span { display: block; color: var(--raksa-text-secondary); font-size: 0.9375rem; }
+.family-list > .family-empty { display: block; color: var(--raksa-text-secondary); }
+.family-add { margin-top: 1.5rem; padding: 1.25rem; border-radius: var(--raksa-radius-lg); background: var(--raksa-surface-secondary); }
+.family-add .place-label { font-size: 1.125rem; }
+.family-name { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.family-name input { flex: 1 1 12rem; }
+.family-plan { display: grid; gap: 1.25rem; margin-top: 0.75rem; padding-top: 1rem; border-top: 2px solid var(--raksa-text-primary); }
+.family-contact { display: grid; gap: 1.25rem 1rem; }
+
+.family-carry { margin-top: 3.5rem; }
+.family-carry ul { display: grid; gap: 2rem 3rem; margin-top: 1rem; padding-top: 1.25rem; border-top: 2px solid var(--raksa-text-primary); }
+.family-carry li { display: grid; align-content: start; justify-items: start; gap: 0.5rem; }
+.family-carry li > .raksa-btn { margin-top: 0.5rem; }
+.family-carry canvas { width: 100%; max-width: 18rem; height: auto; border-radius: var(--raksa-radius-md); }
+.family-last { display: grid; align-items: start; gap: 0.5rem 4.5rem; margin-top: 3.5rem; }
+.family-last > section { margin-bottom: 1.5rem; }
+.family-last details { border-bottom: 1px solid var(--raksa-border); }
+.family-last summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.25rem; font-weight: 650; }
+.family-last summary::after { content: '+'; font-size: 1.375rem; font-weight: 400; color: var(--raksa-text-secondary); }
+.family-last details[open] summary::after { content: '−'; }
+.family-last details > * + * { margin-bottom: 0.875rem; }
+
+@media (min-width: 40rem) { .family-contact { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 64rem) {
+    .family { grid-template-columns: 1.15fr 1fr; }
+    .family-carry ul { grid-template-columns: repeat(3, 1fr); }
+    .family-last { grid-template-columns: 1.15fr 1fr; }
+    .family-last > section { grid-row: span 2; }
+}
+@media print {
+    .family-card { max-width: 148mm; padding: 8mm; border: 2px solid #000; font-size: 12pt; }
+    .family-card dt { margin-top: 3mm; font-weight: 700; }
+    .family-card dd { font-size: 14pt; white-space: pre-wrap; }
+    .family-card h2 { margin-top: 6mm; }
+    .family-card p { margin-top: 4mm; }
+}

@@ -103,7 +103,7 @@ class AlertMatcherService
                 $snap = $this->weather->getOrRefresh($gridKey, $lat, $lon);
 
                 // Shortcut hemat: jika hujan belum lebat (aturan Bab 7.2), skip tanpa perlu panggil my-location
-                if ((float) $snap->rain_1h_mm < 10.0 && (float) $snap->rain_24h_mm < 50.0) {
+                if ($snap === null || ((float) $snap->rain_1h_mm < 10.0 && (float) $snap->rain_24h_mm < 50.0)) {
                     continue;
                 }
 
@@ -118,7 +118,7 @@ class AlertMatcherService
                     $d = $this->ashPlume->haversineKm($lat, $lon, (float) $v->lat, (float) $v->lon);
                     if ($nearestDist === null || $d < $nearestDist) {
                         $nearestDist = $d;
-                        $nearestLevel = (int) $v->activity_level;
+                        $nearestLevel = $v->activity_level;
                     }
                 }
 
@@ -142,7 +142,8 @@ class AlertMatcherService
 
                 $payload = [
                     'fingerprint' => $fingerprint,
-                    'severity' => 'CRITICAL',
+                    // Analisis lokal bukan peringatan resmi, jadi tidak pernah memakai tingkat darurat.
+                    'severity' => 'ADVISORY',
                     'domain' => 'rain_slope',
                     'title' => "Kewaspadaan Hujan-Lereng: {$index['label']} (Skor {$index['score_1_to_5']}/5)",
                     'official_status' => 'Analisis Pendukung Lokal RAKSA — Bukan Status Resmi PVMBG',
@@ -195,8 +196,8 @@ class AlertMatcherService
         if ($ashHeightM > 0.0) {
             $targetKey = $volcano ? "volcano:{$volcano->code}" : sprintf('grid:%.2f,%.2f', round($ventLat, 2), round($ventLon, 2));
             $snap = $this->weather->getOrRefresh($targetKey, $ventLat, $ventLon);
-            $windSpeedKmh = (float) $snap->wind_speed_kmh;
-            $plume = $this->ashPlume->calculate(
+            $windSpeedKmh = (float) ($snap?->wind_speed_kmh ?? 0.0);
+            $plume = $snap === null ? null : $this->ashPlume->calculate(
                 ventLat: $ventLat,
                 ventLon: $ventLon,
                 ashHeightAboveSummitM: $ashHeightM,
@@ -254,7 +255,7 @@ class AlertMatcherService
 
             $payload = [
                 'fingerprint' => $fingerprint,
-                'severity' => 'CRITICAL',
+                'severity' => $this->volcanoSeverity($event, $volcano),
                 'domain' => $event->domain,
                 'title' => $event->title,
                 'official_status' => $volcano?->status_label ?? ($event->severity_code ?? 'Sesuai Laporan MAGMA'),
@@ -279,6 +280,17 @@ class AlertMatcherService
         }
 
         return $dispatched;
+    }
+
+    /**
+     * Darurat hanya untuk Level III/IV atau VONA merah. Selain itu tetap dikirim sebagai peringatan biasa.
+     */
+    private function volcanoSeverity(HazardEvent $event, ?Volcano $volcano): string
+    {
+        $isHighLevel = (int) ($volcano?->activity_level ?? 0) >= 3;
+        $isRedVona = $event->domain === 'volcano_vona' && strtoupper((string) $event->severity_code) === 'RED';
+
+        return $isHighLevel || $isRedVona ? 'CRITICAL' : 'WARNING';
     }
 
     /**

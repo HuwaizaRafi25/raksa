@@ -1,14 +1,37 @@
-import {validatePassport} from './schema.js';
-export function mountPlan(root,ctx){
-    const $=s=>root.querySelector(s),form=$('[data-plan-form]'),fields=$('[data-plan-fields]'),assembly=$('#rp-assembly'),contact=$('#rp-contact'),phone=$('#rp-phone'),needs=$('#rp-needs'),help=$('[data-plan-help]');
-    let initialized=false,dirty=false,busy=false;
-    const message=t=>help.textContent=t;
-    function fill(p){assembly.value=p.assembly_point;contact.value=p.out_of_area_contact_name;phone.value=p.out_of_area_contact_phone;needs.value=p.special_needs.join('\n');dirty=false;}
-    function text(tag,value){const n=document.createElement(tag);n.textContent=value;return n;}
-    function printState(state){const w=$('[data-print-watch]'),p=$('[data-print-plan]');w.replaceChildren();p.replaceChildren();for(const item of state.watchlist)w.append(text('li',`${item.label} — ${item.lat}, ${item.lon} · ADM4 ${item.adm4||'belum diketahui'}`));if(!state.watchlist.length)w.append(text('li','Belum ada lokasi.'));const x=state.emergency_passport;for(const [k,v] of [['Titik kumpul',x.assembly_point],['Kontak luar kota',x.out_of_area_contact_name],['Nomor kontak',x.out_of_area_contact_phone],['Kebutuhan khusus',x.special_needs.join('; ')],['Diperbarui',x.updated_at]])p.append(text('dt',k),text('dd',v||'Belum diisi'));}
-    function render(state){if(!initialized||!dirty){fill(state.emergency_passport);initialized=true;}fields.disabled=busy||!ctx.ready;$('[data-plan-updated]').textContent='Diperbarui: '+(state.emergency_passport.updated_at||'belum disimpan');printState(state);}
-    form.addEventListener('input',()=>{dirty=true;message('Perubahan belum disimpan.');});
-    form.addEventListener('submit',async e=>{e.preventDefault();if(busy||!ctx.ready)return;busy=true;fields.disabled=true;try{const value=validatePassport({assembly_point:assembly.value,out_of_area_contact_name:contact.value,out_of_area_contact_phone:phone.value,special_needs:needs.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),updated_at:new Date().toISOString()});await ctx.change(s=>({...s,emergency_passport:value}));dirty=false;message('Paspor tersimpan.');}catch(e){message(e.message||'Gagal menyimpan paspor.');}finally{busy=false;render(ctx.state);}});
-    $('[data-plan-print]').addEventListener('click',()=>{if(dirty){message('Simpan perubahan sebelum mencetak.');return;}if(confirm('Cetak data keluarga yang tersimpan? Pastikan printer atau PDF aman.')){printState(ctx.state);window.print();}});
-    return {render,reset(){dirty=false;initialized=false;message('');}};
+import { el, timestamp } from '../dashboard/api.js';
+import { validatePassport } from './schema.js';
+
+export function mountPlan(root, family) {
+    const $ = selector => root.querySelector(selector);
+    const form = $('[data-plan-form]'), status = $('[data-plan-status]'), assembly = $('#rp-assembly'), contact = $('#rp-contact'), phone = $('#rp-phone'), needs = $('#rp-needs');
+    let dirty = false;
+
+    form.addEventListener('input', () => { dirty = true; status.textContent = 'Belum disimpan.'; });
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        try {
+            const plan = validatePassport({
+                assembly_point: assembly.value, out_of_area_contact_name: contact.value, out_of_area_contact_phone: phone.value,
+                special_needs: needs.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean), updated_at: new Date().toISOString(),
+            });
+            dirty = false;
+            await family.change(state => ({ ...state, emergency_passport: plan }));
+        } catch (error) { dirty = true; status.textContent = error.message || 'Belum tersimpan. Coba lagi.'; }
+    });
+    $('[data-plan-print]').addEventListener('click', () => {
+        if (dirty) { status.textContent = 'Simpan dulu rencananya, lalu cetak.'; form.querySelector('[type="submit"]').focus(); return; }
+        window.print();
+    });
+
+    return {
+        render({ emergency_passport: plan, watchlist }) {
+            const rows = [['Berkumpul di', plan.assembly_point], ['Hubungi', [plan.out_of_area_contact_name, plan.out_of_area_contact_phone].filter(Boolean).join(', ')], ['Perlu bantuan khusus', plan.special_needs.join('\n')]];
+            $('[data-print-plan]').replaceChildren(...rows.flatMap(([title, value]) => [el('dt', title), el('dd', value || '........................................')]));
+            $('[data-print-watch]').replaceChildren(...watchlist.map(item => el('li', `${item.label} (${item.lat.toFixed(4)}, ${item.lon.toFixed(4)})`)));
+            $('[data-print-watch-title]').hidden = !watchlist.length;
+            if (dirty) return;
+            assembly.value = plan.assembly_point; contact.value = plan.out_of_area_contact_name; phone.value = plan.out_of_area_contact_phone; needs.value = plan.special_needs.join('\n');
+            status.textContent = plan.updated_at ? `Tersimpan ${timestamp(plan.updated_at)}.` : '';
+        },
+    };
 }

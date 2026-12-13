@@ -20,6 +20,7 @@ class DeviceSubscribeRequest extends FormRequest
         return [
             'device_uuid' => ['required', 'uuid'],
             'platform' => ['nullable', 'string', Rule::in(['android', 'web'])],
+            'wants_token' => ['nullable', 'boolean'],
             'watch_points' => ['required', 'array', 'min:1', 'max:5'],
             'watch_points.*.slot' => ['required', 'integer', 'between:1,5'],
             'watch_points.*.lat' => ['required', 'numeric', 'between:-11.5,6.5'],

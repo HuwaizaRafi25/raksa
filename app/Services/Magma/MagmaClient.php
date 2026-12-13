@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Magma;
 
+use App\Services\Upstream\DataOrigin;
 use App\Services\Upstream\ResilientUpstreamProxy;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 class MagmaClient
 {
@@ -15,6 +20,11 @@ class MagmaClient
     private function baseUrl(): string
     {
         return rtrim((string) config('raksa.magma.base_url'), '/');
+    }
+
+    private function publicBaseUrl(): string
+    {
+        return DataOrigin::publicBaseUrl();
     }
 
     /** @return array{ok: bool, data: mixed, freshness: array<string, mixed>, http_status: int|null} */
@@ -198,14 +208,52 @@ class MagmaClient
 
         return $this->proxy->fetch(
             cacheKey: "magma:public:my-location:{$gridLat},{$gridLon}",
-            url: "{$this->baseUrl()}/api/public/geohazard/my-location",
+            url: "{$this->publicBaseUrl()}/api/public/geohazard/my-location",
             query: [
                 'lat' => round($lat, 6),
                 'lng' => round($lon, 6), // Diterjemahkan ke `lng` sesuai API resmi PVMBG
             ],
-            ttlSeconds: 43200, // 12 jam
+            ttlSeconds: 900, // 15 menit (batas label LIVE)
             requiresMagmaAuth: false,
         );
+    }
+
+    /**
+     * Kerawanan resmi untuk banyak titik sekaligus (maks. 49, di bawah batas 60 permintaan/detik).
+     * Peta kerawanan jarang berubah, sehingga hasil per titik disimpan 24 jam.
+     *
+     * @param  array<int, array{lat: float, lon: float}>  $points
+     * @return array<int, array<string, mixed>|null>
+     */
+    public function getMyLocations(array $points): array
+    {
+        $points = array_slice($points, 0, 49);
+        $keys = array_map(static fn (array $p): string => sprintf('raksa:zona:%.3f,%.3f', $p['lat'], $p['lon']), $points);
+        $results = array_map(static fn (string $key): mixed => Cache::get($key), $keys);
+        $missing = array_keys(array_filter($results, static fn (mixed $value): bool => $value === null));
+
+        if ($missing !== []) {
+            $url = "{$this->publicBaseUrl()}/api/public/geohazard/my-location";
+            $responses = Http::pool(static fn (Pool $pool): array => array_map(
+                static fn (int $i) => $pool->as((string) $i)
+                    ->timeout(12)
+                    ->acceptJson()
+                    ->withUserAgent((string) config('raksa.external.user_agent'))
+                    ->get($url, ['lat' => round($points[$i]['lat'], 6), 'lng' => round($points[$i]['lon'], 6)]),
+                $missing
+            ));
+
+            foreach ($missing as $i) {
+                $response = $responses[(string) $i] ?? null;
+                $data = $response instanceof Response && $response->successful() ? $response->json('data') : null;
+                if (is_array($data)) {
+                    Cache::put($keys[$i], $data, now()->addDay());
+                    $results[$i] = $data;
+                }
+            }
+        }
+
+        return $results;
     }
 
     /**
@@ -217,7 +265,7 @@ class MagmaClient
     {
         return $this->proxy->fetch(
             cacheKey: 'magma:public:cap:feed',
-            url: "{$this->baseUrl()}/api/public/cap/feed",
+            url: "{$this->publicBaseUrl()}/api/public/cap/feed",
             ttlSeconds: 180, // 3 menit
             requiresMagmaAuth: false,
             expectJson: false,
@@ -233,7 +281,7 @@ class MagmaClient
     {
         return $this->proxy->fetch(
             cacheKey: "magma:public:cap:ven:{$uuid}",
-            url: "{$this->baseUrl()}/api/public/cap/ven/" . urlencode($uuid),
+            url: "{$this->publicBaseUrl()}/api/public/cap/ven/" . urlencode($uuid),
             ttlSeconds: 21600, // 6 jam per UUID
             requiresMagmaAuth: false,
             expectJson: false,
@@ -249,7 +297,7 @@ class MagmaClient
     {
         return $this->proxy->fetch(
             cacheKey: "magma:public:cap:vona:{$noticeNumber}",
-            url: "{$this->baseUrl()}/api/public/cap/vona/" . urlencode($noticeNumber),
+            url: "{$this->publicBaseUrl()}/api/public/cap/vona/" . urlencode($noticeNumber),
             ttlSeconds: 21600, // 6 jam
             requiresMagmaAuth: false,
             expectJson: false,

@@ -14,6 +14,7 @@ class DeviceSubscription extends Model
     protected $fillable = [
         'device_uuid',
         'platform',
+        'access_token_hash',
         'watch_points',
         'min_quake_mag',
         'alert_rain_slope_min',

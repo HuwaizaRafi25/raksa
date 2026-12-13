@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Security;
 
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerAction;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class HtmlSanitizerService
@@ -14,7 +15,10 @@ class HtmlSanitizerService
     public function __construct()
     {
         // Addendum A.3: hanya izinkan tag aman & link http/https, buang semua style/script/event handler
+        // Tag lain (span, div dari Word) dilepas tetapi isinya dipertahankan: tanpa ini laporan gempa PVMBG menjadi kosong.
         $config = (new HtmlSanitizerConfig())
+            ->defaultAction(HtmlSanitizerAction::Block)
+            ->withMaxInputLength(200_000)
             ->allowElement('p')
             ->allowElement('br')
             ->allowElement('strong')

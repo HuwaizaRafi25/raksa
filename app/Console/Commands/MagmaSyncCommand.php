@@ -11,7 +11,8 @@ use Illuminate\Console\Command;
 class MagmaSyncCommand extends Command
 {
     protected $signature = 'magma:sync
-        {--only=all : Target sinkronisasi (all|volcanoes|var|ven|vona|landslides|quakes|bmkg|press)}';
+        {--only=all : Target sinkronisasi (all|cap|volcanoes|var|ven|vona|landslides|quakes|bmkg|press)}
+        {--pages=1 : Jumlah halaman riwayat untuk ven, vona, landslides, quakes (1-10)}';
 
     protected $description = 'Menyinkronkan data kebencanaan resmi dari MAGMA PVMBG & BMKG ke database RAKSA serta mengevaluasi alarm perangkat.';
 
@@ -19,19 +20,21 @@ class MagmaSyncCommand extends Command
     {
         $only = strtolower((string) $this->option('only'));
         $targets = $only === 'all'
-            ? ['volcanoes', 'var', 'ven', 'vona', 'landslides', 'quakes', 'bmkg', 'press']
+            ? ['cap', 'volcanoes', 'var', 'ven', 'vona', 'landslides', 'quakes', 'bmkg', 'press']
             : array_map('trim', explode(',', $only));
 
+        $pages = max(1, min(10, (int) $this->option('pages')));
         $newEventIds = [];
 
         foreach ($targets as $target) {
             $result = match ($target) {
+                'cap' => $sync->syncCapFeed(),
                 'volcanoes' => $sync->syncVolcanoList(),
                 'var' => $sync->syncVolcanoVar(),
-                'ven' => $sync->syncVolcanoVen(),
-                'vona' => $sync->syncVolcanoVona(),
-                'landslides' => $sync->syncGroundMovements(),
-                'quakes' => $sync->syncEarthquakeMagma(),
+                'ven' => $sync->syncVolcanoVen($pages),
+                'vona' => $sync->syncVolcanoVona($pages),
+                'landslides' => $sync->syncGroundMovements($pages),
+                'quakes' => $sync->syncEarthquakeMagma($pages),
                 'bmkg' => $sync->syncEarthquakeBmkg(),
                 'press' => $sync->syncPressReleases(),
                 default => null,
