@@ -51,7 +51,7 @@ function nearList(data) {
 }
 
 /** Rapor satu titik. `extras` = bagian tambahan (mis. kerawanan sekitar) setelah tabel bahaya. */
-export function renderReport(root, result, { onBack, extras }) {
+export function renderReport(root, result, { onBack, extras, warning }) {
     const { data, meta } = result, state = stateOf(meta), loc = data.location, verdict = conclude(data, state);
     const back = el('button', 'Kembali ke daftar kejadian', 'raksa-btn raksa-btn-ghost mt-4 -ml-3');
     back.type = 'button'; back.addEventListener('click', onBack);
@@ -74,6 +74,7 @@ export function renderReport(root, result, { onBack, extras }) {
     root.replaceChildren(...[
         back, title, el('p', `${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}`, 'raksa-source-label raksa-mono'), box,
         state === 'LIVE' ? null : el('p', 'Data zona ini bukan data terbaru. Periksa ulang atau buka MAGMA Indonesia.', 'raksa-alert raksa-alert-warning'),
+        warning ? el('p', `${warning} Saat hujan lama, menjauh dari lereng dan sungai.`, 'raksa-alert raksa-alert-warning') : null,
         isObject(advisory) ? el('p', `Pemodelan sementara PVMBG, bukan KRB resmi: ${text(advisory.remark) ?? text(advisory.namobj) ?? 'lihat MAGMA Indonesia'}`, 'raksa-alert raksa-alert-warning') : null,
         part('Yang harus dilakukan', actions.length ? steps : el('p', 'Ikuti arahan BPBD dan PVMBG setempat. Dalam bahaya, telepon 112.'), buttons),
         part('Menurut peta rawan resmi', hazardList(data), el('p', `PVMBG, diambil ${timestamp(meta.server_synced_at)}`, 'raksa-source-label mt-2')),

@@ -20,6 +20,7 @@
 
         <section data-view="feed" aria-labelledby="feed-title">
             <div class="now" data-onboarding="now"><h2 id="feed-title" data-now-title>Memuat kejadian terbaru…</h2><p data-now-text></p><p class="raksa-source-label" data-now-meta></p></div>
+            <div class="rain-note" data-rain hidden></div>
             <div class="feed-tools" data-onboarding="feed">
                 <div class="raksa-seg" role="group" aria-label="Rentang waktu">
                     @foreach ([1 => '24 jam', 3 => '3 hari', 7 => '7 hari', 30 => '30 hari'] as $days => $name)<button type="button" data-days="{{ $days }}" aria-pressed="{{ $days === 7 ? 'true' : 'false' }}">{{ $name }}</button>@endforeach

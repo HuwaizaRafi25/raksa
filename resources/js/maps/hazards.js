@@ -13,6 +13,7 @@ const GROUPS = {
     abu: ['abu-isi', 'abu-garis'],
     gempa: ['gempa'],
     longsor: ['gerakan-tanah'],
+    hujan: ['hujan-isi', 'hujan-garis'],
 };
 const empty = collection([]);
 // Semua bidang dan garis di bawah nama tempat. Di peta 3D, bidang yang berselang-seling dengan nama digambar dua kali.
@@ -26,11 +27,13 @@ export class HazardLayers {
         addIcons(map);
         registerOfficialProtocol(maplibregl);
         this.krb = null; this.opacity = 0.72; this.wind = new WindLayer(map);
-        for (const id of ['gunung', 'kejadian', 'zona', 'radius', 'abu', 'petak', 'lokasi']) map.addSource(id, { type: 'geojson', data: empty });
+        for (const id of ['gunung', 'kejadian', 'zona', 'radius', 'abu', 'petak', 'lokasi', 'hujan']) map.addSource(id, { type: 'geojson', data: empty });
 
         const paint = hazardPaint(theme());
         map.addLayer({ id: 'petak', type: 'fill', source: 'petak', paint: { 'fill-color': ['match', ['get', 'level'], ...Object.entries(ZONE_COLORS).flatMap(([level, color]) => [Number(level), color]), '#9AA8B0'], 'fill-opacity': ['case', ['==', ['get', 'level'], 0], 0.25, 0.72], 'fill-outline-color': '#FFFFFF' } }, BELOW_NAMES);
         map.addLayer({ id: 'petak-angka', type: 'symbol', source: 'petak', minzoom: 9.5, layout: { 'text-field': ['case', ['<', ['get', 'level'], 0], '?', ['to-string', ['get', 'level']]], 'text-font': ['noto-bold'], 'text-size': 13 }, paint: { 'text-color': '#10242F', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
+        map.addLayer({ id: 'hujan-isi', type: 'fill', source: 'hujan', paint: { 'fill-color': '#4B2E9E', 'fill-opacity': 0.3 } }, BELOW_NAMES);
+        map.addLayer({ id: 'hujan-garis', type: 'line', source: 'hujan', paint: { 'line-color': '#4B2E9E', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 3, 8, 1.2] } }, BELOW_NAMES);
         map.addLayer({ id: 'abu-isi', type: 'fill', source: 'abu', paint: { ...paint['abu-isi'], 'fill-opacity': 0.3 } }, BELOW_NAMES);
         map.addLayer({ id: 'abu-garis', type: 'line', source: 'abu', paint: { ...paint['abu-garis'], 'line-width': 1.4, 'line-dasharray': [2, 2] } }, BELOW_NAMES);
         map.addLayer({ id: 'radius-isi', type: 'fill', source: 'radius', paint: { 'fill-color': '#D55E00', 'fill-opacity': 0.08 } }, BELOW_NAMES);
@@ -131,6 +134,9 @@ export class HazardLayers {
         this.data('zona', official.filter(item => item.official_published_at === newest[item.volcano_code]).map(toFeature));
         this.data('abu', items.filter(item => !item.is_official).map(toFeature));
     }
+
+    /** Wilayah peringatan dini hujan lebat BMKG. */
+    setRain(items) { this.data('hujan', items.map(item => feature({ type: 'MultiPolygon', coordinates: item.polygons.map(ring => [ring]) }, { id: item.id }))); }
 
     setLocation(location) { this.data('lokasi', location ? [point(location)] : []); }
 

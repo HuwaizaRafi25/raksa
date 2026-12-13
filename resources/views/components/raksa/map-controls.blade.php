@@ -45,6 +45,7 @@
         @if ($events)
         <fieldset>
             <legend>Kejadian</legend>
+            <label class="layer-row"><input type="checkbox" data-layer="hujan"><i class="swatch swatch-rain" aria-hidden="true"></i><span>Peringatan hujan lebat (BMKG)</span></label>
             <label class="layer-row"><input type="checkbox" checked data-layer="gempa"><i class="raksa-mark" data-type="gempa" aria-hidden="true"></i><span>Gempa</span></label>
             <label class="layer-row"><input type="checkbox" checked data-layer="longsor"><i class="raksa-mark" data-type="gerakan-tanah" aria-hidden="true"></i><span>Gerakan tanah</span></label>
             <label class="layer-row"><input type="checkbox" checked data-layer="zona"><i class="swatch swatch-zone" aria-hidden="true"></i><span>Zona bahaya letusan terbaru</span></label>

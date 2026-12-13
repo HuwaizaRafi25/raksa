@@ -25,7 +25,7 @@ export function mountDetail(root, { onToggle, onClose, on3d }) {
     }
     function link(name, href, primary) { const node = el('a', name, `raksa-btn ${primary ? 'raksa-btn-primary' : 'raksa-btn-secondary'}`); node.href = href; return node; }
 
-    function frame({ title, place, badge, tiles, buttons, at }) {
+    function frame({ title, place, badge, tiles, buttons, at, warning }) {
         ctl?.abort(); ctl = new AbortController();
         const head = el('header'), closer = el('button', undefined, 'map-detail-close'), strip = el('div', undefined, 'map-detail-tiles'), body = el('div', undefined, 'map-detail-body'), foot = el('footer');
         closer.type = 'button'; closer.setAttribute('aria-label', 'Tutup ringkasan'); closer.append(el('span', '×')); closer.addEventListener('click', () => { close(); onClose?.(); });
@@ -35,7 +35,7 @@ export function mountDetail(root, { onToggle, onClose, on3d }) {
         body.setAttribute('aria-busy', 'true'); body.append(...Array.from({ length: 3 }, () => el('div', undefined, 'raksa-skeleton mt-4 h-14')));
         const view = el('button', 'Lihat 3D', 'raksa-btn raksa-btn-secondary'); view.type = 'button'; view.addEventListener('click', () => on3d(at));
         foot.append(...buttons, view);
-        root.replaceChildren(head, strip, body, foot); root.hidden = false; root.scrollTop = 0; onToggle(true);
+        root.replaceChildren(head, strip, ...(warning ? [el('p', warning, 'map-detail-warning')] : []), body, foot); root.hidden = false; root.scrollTop = 0; onToggle(true);
         return { body, signal: ctl.signal };
     }
 
@@ -59,11 +59,11 @@ export function mountDetail(root, { onToggle, onClose, on3d }) {
         } finally { body.removeAttribute('aria-busy'); }
     }
 
-    function volcano(v) {
+    function volcano(v, warning) {
         const level = v.activity_level ?? 0, badge = el('span', LEVEL_NAMES[level], 'raksa-level');
         badge.dataset.level = level; badge.dataset.mark = ['?', 'I', 'II', 'III', 'IV'][level];
         fill(frame({
-            title: `Gunung ${v.name}`, badge, place: [v.regency, v.province].filter(Boolean).join(', '), at: v,
+            title: `Gunung ${v.name}`, badge, place: [v.regency, v.province].filter(Boolean).join(', '), at: v, warning,
             tiles: [v.radius_km ? [km(v.radius_km), 'radius yang harus dijauhi', 'alert'] : null, v.sectoral_km ? [km(v.sectoral_km), 'di arah tertentu', 'alert'] : null, v.elevation_m ? [`${v.elevation_m.toLocaleString('id-ID')} m`, 'tinggi puncak'] : null],
             buttons: [link('Buka data lengkap', v.url, true), link('Simulasi abu', `/simulasi?jenis=abu&gunung=${v.code}`)],
         }), `volcanoes/${encodeURIComponent(v.code)}/summary`);

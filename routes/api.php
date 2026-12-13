@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\MapDetailController;
 use App\Http\Controllers\Api\V1\NearbyHazardController;
 use App\Http\Controllers\Api\V1\SitrepController;
 use App\Http\Controllers\Api\V1\VolcanoController;
+use App\Http\Controllers\Api\V1\WeatherWarningController;
 use App\Http\Controllers\Api\V1\WindFieldController;
 use App\Http\Controllers\Api\V1\WindProfileController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,7 @@ Route::prefix('v1/raksa')->middleware('throttle:120,1')->group(function (): void
     Route::get('/volcanoes', [EventController::class, 'volcanoes']);
     Route::get('/volcanoes/{code}/summary', [MapDetailController::class, 'volcano'])->where('code', '[A-Za-z0-9_-]{2,10}');
     Route::get('/nearby-hazards', [NearbyHazardController::class, 'show'])->middleware('throttle:10,1,nearby');
+    Route::get('/weather-warnings', WeatherWarningController::class);
     Route::get('/wind-field', [WindFieldController::class, 'show'])->middleware('throttle:30,1,wind');
     Route::get('/wind-profile', [WindProfileController::class, 'show'])->middleware('throttle:30,1,wind');
 

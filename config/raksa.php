@@ -33,6 +33,7 @@ return [
 
     'external' => [
         'bmkg_tews_base' => 'https://data.bmkg.go.id/DataMKG/TEWS',
+        'bmkg_warning_url' => 'https://www.bmkg.go.id/alerts/nowcast/id',
         'bmkg_weather_url' => 'https://api.bmkg.go.id/publik/prakiraan-cuaca',
         'open_meteo_forecast_url' => 'https://api.open-meteo.com/v1/forecast',
         'open_meteo_elevation_url' => 'https://api.open-meteo.com/v1/elevation',

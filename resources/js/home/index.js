@@ -12,6 +12,7 @@ import { distanceKm } from '../maps/geo.js';
 import { mountPlace } from '../dashboard/place.js';
 import { groupEvents, renderFeed, summarize, within } from './feed.js';
 import { nearbySection } from './nearby.js';
+import { mountRain } from './rain.js';
 
 const REFRESH_MS = 120_000;
 
@@ -59,6 +60,12 @@ export function startHome(root) {
     function mark(place) { state.place = place; state.layers?.setLocation(place); }
     function markGrid(grid, hazard) { state.grid = grid ? [grid, hazard] : null; state.layers?.setGrid(grid, hazard); }
 
+    /* ---------- Peringatan hujan lebat BMKG ---------- */
+    let wet = [];
+    const rainBox = $('[data-layer="hujan"]');
+    const rain = mountRain($('[data-rain]'), { onItems: items => { wet = items; state.layers?.setRain(items); }, onShow: on => { rainBox.checked = on; rainBox.dispatchEvent(new Event('change')); if (on) { shell.showMap(); base.home(); } } });
+    rainBox.addEventListener('change', () => rain.shown(rainBox.checked));
+
     /* ---------- Objek yang diketuk: label kecil di peta, ringkasan di kartu samping ---------- */
     const detail = mountDetail($('[data-map-detail]'), { onToggle: open => { root.dataset.detail = String(open); }, onClose: () => state.popup?.remove(), on3d: at => { controls.set3d(true); fly(at.lat, at.lon, 11); } });
     function popup(at, content, closeButton = true) {
@@ -70,7 +77,7 @@ export function startHome(root) {
         const v = state.volcanoes.find(item => item.code === code);
         if (!v) return;
         popup([v.lon, v.lat], label(`Gunung ${v.name}`, LEVEL_NAMES[v.activity_level ?? 0]), false);
-        detail.volcano(v);
+        detail.volcano(v, rain.line(v));
     }
     function openEvent(event) {
         if (!event) return;
@@ -80,6 +87,7 @@ export function startHome(root) {
     function openPoint(at) {
         const node = label('Titik ini', `${coordinates(at)}`), near = state.volcanoes.map(v => [v, distanceKm(at, v)]).sort((a, b) => a[1] - b[1])[0], check = el('button', 'Periksa kerawanan di sini', 'raksa-btn raksa-btn-primary');
         if (near) node.append(el('p', `${Math.round(near[1]).toLocaleString('id-ID')} km dari Gunung ${near[0].name}`));
+        const storm = rain.line(at); if (storm) node.append(el('p', storm));
         check.type = 'button'; check.addEventListener('click', () => inspect(at)); node.append(check);
         detail.close(); popup([at.lon, at.lat], node);
     }
@@ -114,12 +122,13 @@ export function startHome(root) {
         if (place.lat !== undefined) { mark(place); fly(place.lat, place.lon, 10); }
         try {
             const result = await request('audit-location', { params: place.adm4 ? { adm4: place.adm4 } : { lat: place.lat, lon: place.lon }, signal: ctl.signal });
+            await rain.ready;
             if (state.audit !== ctl) return;
             result.data = normalizeAudit(result.data);
             const loc = result.data.location;
             mark(loc);
             if (place.lat === undefined) fly(loc.lat, loc.lon, 11);
-            renderReport(reportView, result, { onBack: showFeed, extras: nearbySection(loc, { hazard: worstHazard(result.data), onGrid: (grid, hazard) => { markGrid(grid, hazard); fitGrid(grid); } }) });
+            renderReport(reportView, result, { onBack: showFeed, warning: rain.line(loc), extras: nearbySection(loc, { hazard: worstHazard(result.data), onGrid: (grid, hazard) => { markGrid(grid, hazard); fitGrid(grid); } }) });
         } catch (error) {
             if (state.audit !== ctl) return;
             const back = el('button', 'Kembali', 'raksa-btn raksa-btn-secondary'), retry = el('button', 'Coba lagi', 'raksa-btn raksa-btn-primary'), buttons = el('div', undefined, 'raksa-chips mt-4');
@@ -138,7 +147,7 @@ export function startHome(root) {
     /* ---------- Peta ---------- */
     map.once('load', () => {
         state.layers = new HazardLayers(map);
-        controls.attach(state.layers);
+        controls.attach(state.layers); state.layers.setRain(wet);
         if (state.place) state.layers.setLocation(state.place);
         if (state.grid) state.layers.setGrid(...state.grid);
         paint();
