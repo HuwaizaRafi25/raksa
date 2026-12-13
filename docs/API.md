@@ -9,14 +9,18 @@ Respons data menyertakan blok `freshness` (`state`: `LIVE`, `DEGRADED`, `EXPIRED
 | GET | `/summary` | Hitungan nasional dan sorotan |
 | GET | `/events?days=` | Kejadian terbaru dari semua jenis, sudah dalam bahasa warga. `summary` dipotong 280 huruf; isi lengkap ada di halaman `url` |
 | GET | `/volcanoes` | Semua gunung api. `radius_km` = radius resmi, `sectoral_km` = jarak terjauh yang disebut untuk arah tertentu (boleh `null`). `activity_level` bernilai `null` bila belum diketahui, **bukan** Normal |
+| GET | `/events/{id}` | Rincian satu laporan untuk kartu peta: `sections`, `advice`, `photo` |
+| GET | `/volcanoes/{code}/summary` | Rincian satu gunung untuk kartu peta: koordinat, tinggi, jumlah letusan, gempa di sekitarnya, cuaca, rekomendasi |
+| GET | `/weather-warnings` | Peringatan dini cuaca BMKG yang masih berlaku, dengan batas wilayah (`polygons`, bujur dulu). `unread` = peringatan yang gagal dibaca. `503` bila BMKG tidak bisa dihubungi, **bukan** berarti tidak ada peringatan |
 | GET | `/nearby-hazards?lat=&lon=` | Kerawanan 49 petak di sekitar satu titik. Petak dengan `available: false` belum terjawab (10 per menit) |
 | GET | `/wind-profile?lat=&lon=` | Prakiraan angin per ketinggian untuk simulasi abu. `503` bila sumbernya mati (30 per menit) |
-| GET | `/wind-field` | Prakiraan angin jam ini di kisi 4 derajat seluruh Indonesia, empat ketinggian, komponen `u` dan `v` (m/detik, menuju). `503` bila sumbernya mati |
+| GET | `/wind-field` | Prakiraan angin jam ini di kisi 4 derajat dari Samudra Hindia sampai Pasifik, empat ketinggian, komponen `u` dan `v` (m/detik, menuju). `503` bila sumbernya mati |
 | GET | `/layers/{volcanoes,zones,earthquakes,landslides}` | Objek peta |
 | GET | `/volcanoes/{code}` | Detail gunung api |
 | GET | `/audit-location?lat=&lon=` atau `?adm4=` | Rapor lokasi. Jika `official_zones_available` bernilai `false`, zona kosong **bukan** berarti di luar kawasan rawan. `nearest_volcano.sectoral_km` adalah jarak terjauh yang disebut rekomendasi untuk arah tertentu, atau `null` |
 | GET | `/villages?q=` | Pencarian desa |
 | GET | `/fact-check` | Klarifikasi dan kamera |
+| POST | `/ask` | Tanya RAKSA, 30 per menit. Isi: `question` (3 sampai 500 huruf) dan `context` dari jawaban sebelumnya (`volcano`, `topic`) untuk pertanyaan lanjutan. Balasan: `answers`, `urgent`, `context`, `read_by_model` |
 | POST | `/explain` | Ringkasan literasi (20 per menit) |
 | GET | `/sitrep/{domain}/{id}?format=json|cap` | Ekspor laporan |
 | POST | `/devices/subscribe` | Daftar titik pantau perangkat (30 per menit) |
@@ -45,4 +49,4 @@ Klien sebaiknya membunyikan sirine hanya untuk `CRITICAL`.
 
 `/?lat=&lon=` mengarahkan peta. Tambahkan `&periksa=1` untuk langsung membuka rapor, atau pakai `/?focus={kode}` untuk satu gunung.
 
-Halaman lain yang bisa ditautkan: `/laporan?jenis=&gunung=&dari=&sampai=`, `/gunung-api/{kode}`, `/simulasi?jenis=abu|lahar|tsunami|gempa&gunung=`, `/edukasi#tsunami`, `/edukasi#tingkat`, `/cek-fakta?kabar=` (kabar atau pertanyaan).
+Halaman lain yang bisa ditautkan: `/laporan?jenis=&gunung=&magnitudo=&dari=&sampai=`, `/gunung-api/{kode}`, `/simulasi?jenis=abu|lahar|tsunami|gempa&gunung=`, `/edukasi#tsunami`, `/edukasi#tingkat`, `/cek-fakta?kabar=` (kabar atau pertanyaan).

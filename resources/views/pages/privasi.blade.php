@@ -11,6 +11,8 @@
         <p>Koordinatnya dikirim ke server RAKSA, lalu diteruskan ke MAGMA Indonesia dan Open-Meteo untuk menyusun rapor. Nama tempat yang kamu tulis tidak ikut. Server dapat mencatat alamat permintaan dalam log.</p>
         <h2>Saat kamu mengecek kabar</h2>
         <p>Teksnya dikirim ke server RAKSA dan dapat tercatat di log. Hapus dulu nama dan nomor telepon orang.</p>
+        <h2>Saat kamu memakai Tanya RAKSA</h2>
+        <p>Pertanyaanmu dikirim ke server RAKSA untuk dijawab, tetapi tidak disimpan. Riwayat percakapan hanya ada di tab yang sedang terbuka dan hilang saat tab ditutup.@if (config('raksa.llm.api_url')) Pertanyaan yang sulit dibaca ikut dikirim ke model bahasa, setelah nomor telepon dan alamat surel dibuang.@endif</p>
         <h2>Saat kamu membuka peta</h2>
         <p>Gambar peta diunduh langsung dari OpenFreeMap, Terrain Tiles di AWS, dan OpenTopoMap bila dinyalakan. Mereka dapat melihat alamat internetmu dan daerah peta yang kamu buka.</p>
         <h2>Pemberitahuan dan aplikasi Android</h2>

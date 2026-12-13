@@ -12,7 +12,7 @@
 | Alpine.js, driver.js, node-qrcode | MIT |
 | Tailwind CSS, Vite, laravel-vite-plugin, Laravel Echo, pusher-js, axios, concurrently | MIT |
 
-Teks lisensi lengkap ada di folder `vendor/` dan `node_modules/` setelah instalasi.
+Versi terpasang ada di [docs/DEPENDENSI.md](docs/DEPENDENSI.md). Teks lisensi lengkap ada di folder `vendor/` dan `node_modules/` setelah instalasi.
 
 ## Data dan peta
 
@@ -20,7 +20,7 @@ Teks lisensi lengkap ada di folder `vendor/` dan `node_modules/` setelah instala
 |---|---|
 | MAGMA Indonesia, PVMBG (laporan, kerawanan titik, peta WMS) | Data resmi; ketentuan pemakaian publik perlu dikonfirmasi ke pemilik data |
 | Permen ESDM 15/2011 (arti tingkat dan KRB) | Peraturan perundang-undangan, dikutip apa adanya |
-| BMKG | Wajib menyebut BMKG sebagai sumber |
+| BMKG (gempa, peringatan dini cuaca CAP) | Wajib menyebut BMKG sebagai sumber |
 | Open-Meteo | CC BY 4.0 |
 | OpenFreeMap (ubin vektor) | Layanan gratis; wajib menyebut OpenFreeMap, OpenMapTiles, dan OpenStreetMap |
 | OpenStreetMap (ubin peta, garis provinsi di `public/data/provinsi.json`) | ODbL. Ubin dari tile.openstreetmap.org hanya untuk pemakaian ringan; pakai penyedia sendiri bila pengunjung banyak |

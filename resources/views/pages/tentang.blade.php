@@ -11,6 +11,7 @@
         <dl class="report-details">
             <div><dt>Gunung api, peta rawan bencana, gerakan tanah</dt><dd><a href="https://magma.esdm.go.id/">MAGMA Indonesia, PVMBG, Badan Geologi</a></dd></div>
             <div><dt>Gempa bumi</dt><dd><a href="https://data.bmkg.go.id/gempabumi/">BMKG</a> dan MAGMA Indonesia</dd></div>
+            <div><dt>Peringatan hujan lebat</dt><dd><a href="https://www.bmkg.go.id/alerts/nowcast/id">Peringatan dini cuaca BMKG</a></dd></div>
             <div><dt>Arti tingkat gunung dan KRB</dt><dd><a href="{{ config('kewaspadaan.url') }}">Permen ESDM 15/2011</a></dd></div>
             <div><dt>Wilayah administrasi</dt><dd>Kode wilayah Kemendagri</dd></div>
         </dl>

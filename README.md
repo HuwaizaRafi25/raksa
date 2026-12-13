@@ -9,11 +9,12 @@ Web kesadaran dan kesiapsiagaan bencana geologi Indonesia. RAKSA menjawab satu p
 | Halaman | Untuk apa |
 |---|---|
 | Peta `/` | Gunung api, letusan, gempa, gerakan tanah, zona bahaya resmi, radius yang harus dijauhi. Peta kawasan rawan (letusan, gempa, tsunami, longsor, likuefaksi), patahan, angin sekarang, 3D, satelit, dan OpenStreetMap. Periksa satu tempat: kerawanan, yang harus dilakukan, perbandingan dengan daerah sekitar |
-| Laporan `/laporan` | Arsip laporan PVMBG dan BMKG, bisa disaring menurut jenis, gunung, tanggal, dan kata |
+| Laporan `/laporan` | Arsip letusan, abu penerbangan, gempa, gerakan tanah, dan siaran pers. Bisa disaring menurut gunung, kekuatan gempa, tanggal, dan kata |
 | Gunung api `/gunung-api` | Tingkat aktivitas, rekomendasi resmi, grafik letusan, dan peta tiap gunung |
 | Simulasi `/simulasi` | Sebaran abu, aliran lahar, waktu tiba tsunami, guncangan gempa |
 | Panduan `/edukasi` | Yang harus dilakukan sebelum, saat, dan sesudah; tas siaga; latihan; arti istilah |
 | Cek kabar `/cek-fakta` | Membandingkan kabar dengan laporan resmi, dan menjawab pertanyaan bahasa sehari-hari dari data yang tersimpan |
+| Tanya RAKSA (semua halaman, atau Ctrl K) | Percakapan singkat yang dijawab dari laporan resmi dan mengingat pertanyaan sebelumnya |
 | Siaga keluarga `/paspor-siaga` | Tempat keluarga dan rencana bila terpisah, tersimpan di perangkat |
 
 Tampilan mendukung tema gelap, kontras tinggi, dan huruf besar. Warna bahaya memakai palet Okabe-Ito dan selalu disertai bentuk, angka, atau teks. Panduan dan Siaga keluarga bisa dibuka tanpa internet sesudah dibuka sekali (perlu hasil `npm run build` dan HTTPS atau localhost).
@@ -24,7 +25,7 @@ Tampilan mendukung tema gelap, kontras tinggi, dan huruf besar. Warna bahaya mem
 |---|---|---|
 | Letusan, peringatan abu (VONA), zona bahaya | Umpan CAP publik PVMBG | Tidak |
 | Kerawanan di satu titik | `my-location` PVMBG | Tidak |
-| Gempa | BMKG | Tidak |
+| Gempa, peringatan dini hujan lebat | BMKG | Tidak |
 | Peta kawasan rawan bencana, patahan, megathrust | WMS publik PVMBG, disimpan server RAKSA | Tidak |
 | Tingkat aktivitas semua gunung, gerakan tanah, siaran pers, kamera | MAGMA API v2, PVMBG | Ya |
 | Angin, hujan, lereng untuk analisis | Open-Meteo (CC BY 4.0) | Tidak |
@@ -74,7 +75,12 @@ php artisan raksa:peta       # mengunduh semua lapisan untuk zoom jauh, sekali s
 
 ### Model bahasa (opsional)
 
-Cek kabar berjalan dengan aturan bahasa di `QuestionReader`. Bila `LLM_API_URL`, `LLM_API_KEY`, dan `LLM_MODEL` diisi (API bergaya OpenAI, model open-weight), model membantu membaca pertanyaan yang belum dipahami aturan. Model tidak pernah menulis jawaban; isi jawaban selalu dari basis data. Nomor telepon dan alamat surel dibuang sebelum dikirim.
+Tanya RAKSA dan Cek kabar berjalan dengan aturan bahasa di `QuestionReader`. Bila `LLM_API_URL` dan `LLM_MODEL` diisi (API bergaya OpenAI, model open-weight; `LLM_API_KEY` hanya bila perlu), model membantu membaca pertanyaan yang belum dipahami aturan. Model tidak pernah menulis jawaban; isi jawaban selalu dari basis data. Nomor telepon dan alamat surel dibuang sebelum dikirim. Contoh dengan Ollama di server sendiri:
+
+```bash
+ollama pull gemma4:e2b
+# .env: LLM_API_URL=http://127.0.0.1:11434/v1/chat/completions  LLM_MODEL=gemma4:e2b
+```
 
 ## Produksi
 
@@ -105,5 +111,7 @@ npm run build
 - [API](docs/API.md)
 - [Komponen pihak ketiga](THIRD_PARTY_NOTICES.md)
 - [Penggunaan AI](docs/PENGGUNAAN_AI.md)
+- [Dependensi, versi, dan hasil pemindaian](docs/DEPENDENSI.md)
+- [Penilaian terakhir dari 20 sudut pandang](docs/PENILAIAN_RAKSA_V3.md)
 
 Lisensi: [MIT](LICENSE).

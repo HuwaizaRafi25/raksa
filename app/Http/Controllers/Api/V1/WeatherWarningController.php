@@ -21,7 +21,7 @@ class WeatherWarningController extends Controller
         }
 
         return $responder->json(
-            payload: ['items' => $active['items'], 'unread' => $active['unread'], 'source_label' => 'BMKG', 'source_url' => 'https://www.bmkg.go.id/cuaca/peringatan-dini-cuaca'],
+            payload: ['items' => $active['items'], 'unread' => $active['unread'], 'source_label' => 'BMKG', 'source_url' => 'https://www.bmkg.go.id/alerts/nowcast/id'],
             freshness: $responder->buildDbFreshness(Carbon::parse($active['fetched_at']), primarySource: 'BMKG')
         );
     }
