@@ -1,181 +1,102 @@
 @extends('layouts.app')
-@section('title', 'Edukasi')
-@section('content')
+@section('title', 'Panduan')
+@section('description', 'Yang harus dilakukan sebelum, saat, dan sesudah gempa, erupsi, lahar, longsor, dan tsunami. Bisa dibaca tanpa internet.')
 @php
-    $topics = [
-        [
-            'id' => 'gempa',
-            'title' => 'Gempa Bumi',
-            'image' => 'edu-gempa-lindung.webp',
-            'alt' => 'Ilustrasi berlindung di bawah meja kokoh sambil melindungi kepala saat gempa bumi',
-            'summary' => 'Saat guncangan kuat terjadi di dalam ruangan, segera merunduk, lindungi kepala dan leher di bawah meja kokoh, serta bertahan hingga guncangan berhenti.',
-            'source' => 'Panduan Kesiapsiagaan BMKG & BNPB',
-        ],
-        [
-            'id' => 'erupsi',
-            'title' => 'Erupsi & Hujan Abu',
-            'image' => 'edu-erupsi-masker.webp',
-            'alt' => 'Ilustrasi mengenakan masker dan kacamata pelindung serta menutup ventilasi rumah saat hujan abu vulkanik',
-            'summary' => 'Kenakan masker N95 atau kain lembap serta kacamata pelindung, tutup jendela dan tandon air, serta ikuti radius bahaya resmi PVMBG.',
-            'source' => 'Panduan Mitigasi PVMBG',
-        ],
-        [
-            'id' => 'lahar',
-            'title' => 'Lahar Hujan',
-            'image' => 'edu-lahar-sungai.webp',
-            'alt' => 'Ilustrasi warga menjauhi jembatan dan bantaran sungai yang berhulu di puncak gunung saat hujan deras',
-            'summary' => 'Jauhi bantaran sungai dan jembatan yang berhulu di puncak gunung api saat hujan deras mengguyur lereng atas, walau area hilir terlihat cerah.',
-            'source' => 'Panduan Mitigasi PVMBG & BNPB',
-        ],
-        [
-            'id' => 'longsor',
-            'title' => 'Gerakan Tanah / Longsor',
-            'image' => 'edu-longsor-lereng.webp',
-            'alt' => 'Ilustrasi mengenali retakan lereng dan menjauh dari tebing curam saat hujan berkepanjangan',
-            'summary' => 'Waspadai retakan tanah baru, air sumur mendadak keruh, atau pohon dan tiang mulai miring di lereng curam saat hujan lebat; segera pindah ke tempat datar aman.',
-            'source' => 'Panduan Gerakan Tanah PVMBG',
-        ],
-        [
-            'id' => 'tsunami',
-            'title' => 'Tsunami',
-            'image' => 'edu-tsunami-tinggi.webp',
-            'alt' => 'Ilustrasi segera mengungsi ke dataran tinggi setelah gempa kuat di pesisir tanpa menunggu laut surut',
-            'summary' => 'Bila gempa kuat dan lama dirasakan di pesisir, segera mengungsi ke dataran tinggi atau jalur evakuasi resmi begitu guncangan mereda tanpa menunggu air laut surut.',
-            'source' => 'Panduan Tsunami BMKG & BNPB',
-        ],
-        [
-            'id' => 'tas-siaga',
-            'title' => 'Tas Siaga 72 Jam',
-            'image' => 'edu-tas-siaga.webp',
-            'alt' => 'Ilustrasi perlengkapan tas siaga 72 jam berisi air minum, obat rutin, senter, peluit, masker, dan dokumen kedap air',
-            'summary' => 'Siapkan air minum, makanan tahan lama, obat rutin keluarga, senter dan baterai cadangan, peluit, masker, serta salinan dokumen penting dalam wadah kedap air.',
-            'source' => 'Panduan Kesiapsiagaan Keluarga BNPB',
-        ],
-    ];
+    $topics = config('panduan');
+    $bag = ['Air minum', 'Makanan tahan lama', 'Obat rutin dan P3K', 'Senter dan baterai cadangan', 'Peluit', 'Masker', 'Salinan dokumen penting dalam wadah kedap air', 'Pakaian ganti', 'Power bank', 'Kebutuhan bayi dan lansia'];
+    $menu = array_map(static fn (array $topic): string => $topic[0], $topics) + ['tingkat' => 'Tingkat dan KRB', 'tas-siaga' => 'Tas siaga', 'latihan' => 'Latihan', 'kamus' => 'Arti istilah'];
 @endphp
 
-<div class="raksa-container" data-raksa-education data-edu-image-base="{{ asset('images/education') }}">
-    <x-raksa.page-intro
-        eyebrow="Literasi inklusif"
-        title="Pusat Edukasi"
-        description="Kenali istilah geologi resmi dan latih keputusan penyelamatan diri bersama Agra. Materi di halaman ini bersifat edukatif dan terpisah dari data kejadian aktual."
-        icon="book-open"
-    />
+@section('content')
+<div class="raksa-container raksa-page" data-raksa-education data-edu-image-base="{{ asset('images/education') }}"
+    x-data="{ open: @js(array_keys($menu)).includes(location.hash.slice(1)) ? location.hash.slice(1) : 'gempa' }" x-on:hashchange.window="open = location.hash.slice(1) || 'gempa'">
+    <x-raksa.subnav label="Siap siaga" :items="['edukasi' => 'Panduan', 'paspor-siaga' => 'Rencana keluarga']" />
+    <x-raksa.page-intro title="Yang harus dilakukan" description="Baca sekarang, selagi tenang. Saat kejadian, arahan petugas di lapangan selalu diutamakan." />
 
-    <div class="raksa-edu-stack">
-        {{-- Bar Status & Kontrol Pembacaan Suara Web Speech API (id-ID) --}}
-        <section class="raksa-edu-speech-bar" aria-label="Kontrol pembacaan suara edukasi">
-            <div class="flex items-center gap-2 text-sm min-w-0">
-                <x-raksa.icon name="radio" class="size-5 shrink-0" />
-                <p role="status" aria-live="polite" data-edu-speech-status>
-                    Memeriksa dukungan pembacaan suara bahasa Indonesia (id-ID)...
-                </p>
-            </div>
-            <button type="button" class="raksa-btn raksa-btn-secondary text-sm" data-edu-speech-stop disabled>
-                Hentikan Suara
-            </button>
-        </section>
+    <div class="guide">
+        <nav class="guide-menu" aria-label="Isi panduan" data-onboarding="guide-menu">
+            @foreach ($menu as $key => $name)
+            <a href="#{{ $key }}" @class(['guide-menu-tool' => $loop->iteration > count($topics)]) x-bind:aria-current="open === '{{ $key }}' ? 'true' : null">{{ $name }}</a>
+            @endforeach
+        </nav>
 
-        {{-- Bagian 1: Ringkasan 6 Panduan Visual Kesiapsiagaan (6 Ilustrasi Baseline) --}}
-        <section class="raksa-card" aria-labelledby="edu-guides-title" data-tour-target="edu-guides">
-            <div class="raksa-card-header">
-                <div class="flex items-center gap-2">
-                    <x-raksa.icon name="shield-check" class="size-5" />
-                    <h2 id="edu-guides-title">Panduan Cepat 6 Topik Kesiapsiagaan</h2>
+        <div class="guide-body">
+            @foreach ($topics as $key => [$name, $image, $alt, $motto, $source, $before, $during, $after, [$route, $params, $question]])
+            <article x-show="open === '{{ $key }}'" @unless ($loop->first) x-cloak @endunless aria-labelledby="judul-{{ $key }}">
+                <h2 id="judul-{{ $key }}" class="guide-name">{{ $name }}</h2>
+                <p class="guide-motto">{{ $motto }}</p>
+                <div class="guide-during">
+                    <div>
+                        <h3>Saat kejadian</h3>
+                        <ol class="raksa-steps">@foreach ($during as $step)<li><span>{{ $step }}</span></li>@endforeach</ol>
+                    </div>
+                    <img src="{{ asset("images/education/$image") }}" alt="{{ $alt }}" width="640" height="427" @unless ($loop->first) loading="lazy" @endunless decoding="async">
                 </div>
-                <span class="raksa-source-label">Materi Edukasi — Bukan Data Kejadian Aktual</span>
-            </div>
-            <div class="raksa-card-body">
-                <div class="raksa-edu-guide-grid">
-                    @foreach ($topics as $topic)
-                        <article class="raksa-card">
-                            <div class="raksa-card-body">
-                                <img
-                                    src="{{ asset('images/education/'.$topic['image']) }}"
-                                    alt="{{ $topic['alt'] }}"
-                                    loading="lazy"
-                                    decoding="async"
-                                    class="raksa-education-image"
-                                />
-                                <h3 class="text-lg font-bold">{{ $topic['title'] }}</h3>
-                                <p class="text-sm">{{ $topic['summary'] }}</p>
-                                <p class="text-xs text-text-secondary">{{ $topic['source'] }}</p>
-                                <button
-                                    type="button"
-                                    class="raksa-btn raksa-btn-secondary text-sm mt-auto"
-                                    data-edu-speak-guide="{{ $topic['id'] }}"
-                                    data-edu-speak-text="{{ $topic['title'] }}. {{ $topic['summary'] }}"
-                                >
-                                    <x-raksa.icon name="radio" class="size-4" />
-                                    <span>Bacakan Panduan</span>
-                                </button>
-                            </div>
-                        </article>
+                <div class="guide-around">
+                    <section><h3>Sebelum terjadi</h3><ul>@foreach ($before as $step)<li>{{ $step }}</li>@endforeach</ul></section>
+                    <section><h3>Sesudahnya</h3><ul>@foreach ($after as $step)<li>{{ $step }}</li>@endforeach</ul></section>
+                </div>
+                <div class="guide-more">
+                    <a class="raksa-btn raksa-btn-primary" href="{{ route($route, $params) }}">{{ $question }}</a>
+                    <button type="button" class="raksa-btn raksa-btn-secondary" data-edu-speak="{{ $key }}" data-edu-text="{{ $name }}. {{ $motto }} Saat kejadian: {{ implode(' ', $during) }} Sebelum: {{ implode(' ', $before) }} Sesudah: {{ implode(' ', $after) }}" hidden>Dengarkan</button>
+                </div>
+                <p class="raksa-source-label mt-4">Ringkasan dari {{ $source }}.</p>
+            </article>
+            @endforeach
+
+            <article x-show="open === 'tingkat'" x-cloak aria-labelledby="judul-tingkat">
+                @php($rules = config('kewaspadaan'))
+                <h2 id="judul-tingkat" class="guide-name">Tingkat gunung dan KRB</h2>
+                <p class="guide-motto">Cek tingkat gunungnya, lalu kawasan rumahmu.</p>
+                <div class="level-cards mt-6" x-data="{ level: 2 }">
+                    <div class="raksa-chips" role="group" aria-label="Pilih tingkat">@foreach ($rules['levels'] as $level => [$name])<button type="button" class="raksa-chip" x-on:click="level = {{ $level }}" x-bind:aria-pressed="level === {{ $level }}">{{ $name }}</button>@endforeach</div>
+                    @foreach ($rules['levels'] as $level => [$name, $meaning])
+                    <div x-show="level === {{ $level }}" @if ($level !== 2) x-cloak @endif>
+                        <h3 class="mt-6"><x-raksa.level :level="$level" /></h3>
+                        <p class="mt-3 max-w-prose">{{ $meaning }}</p>
+                        <dl class="krb-rules mt-5">@foreach ([3, 2, 1] as $zone)<div data-krb="{{ $zone }}"><dt>{{ $rules['zones'][$zone][0] }}</dt><dd>{{ $rules['actions'][$zone][$level] }}</dd></div>@endforeach</dl>
+                    </div>
                     @endforeach
                 </div>
-            </div>
-        </section>
+                <h3 class="mt-9">Apa bedanya KRB I, II, dan III?</h3>
+                <dl class="krb-rules mt-4">@foreach ($rules['zones'] as $zone => [$name, $meaning])<div data-krb="{{ $zone }}"><dt>{{ $name }}</dt><dd>{{ $meaning }}</dd></div>@endforeach</dl>
+                <div class="guide-more">
+                    <a class="raksa-btn raksa-btn-primary" href="{{ route('home') }}">Rumahku di KRB berapa?</a>
+                    <a class="raksa-btn raksa-btn-secondary" href="{{ route('gunung-api') }}">Tingkat semua gunung</a>
+                </div>
+                <p class="raksa-source-label mt-4">Kutipan <a href="{{ $rules['url'] }}">{{ $rules['source'] }}</a>.</p>
+            </article>
 
-        {{-- Bagian 2: Kamus Geologi Klik-Langsung --}}
-        <section class="raksa-card" aria-labelledby="edu-glossary-title" data-tour-target="edu-glossary">
-            <div class="raksa-card-header">
-                <div class="flex items-center gap-2">
-                    <x-raksa.icon name="search" class="size-5" />
-                    <h2 id="edu-glossary-title">Kamus Geologi Klik-Langsung</h2>
+            <article x-show="open === 'tas-siaga'" x-cloak aria-labelledby="judul-tas">
+                <h2 id="judul-tas" class="guide-name">Tas siaga 72 jam</h2>
+                <p class="guide-motto">Siapkan untuk tiga hari, taruh dekat pintu.</p>
+                <div class="guide-bag" x-data="{ packed: JSON.parse(localStorage.getItem('raksa.bag') || '[]') }" x-effect="localStorage.setItem('raksa.bag', JSON.stringify(packed))">
+                    <fieldset>
+                        <legend role="status"><span x-text="packed.length">0</span> dari {{ count($bag) }} sudah siap</legend>
+                        @foreach ($bag as $item)
+                        <label><input type="checkbox" value="{{ $item }}" x-model="packed"><span>{{ $item }}</span></label>
+                        @endforeach
+                    </fieldset>
+                    <img src="{{ asset('images/education/edu-tas-siaga.webp') }}" alt="Perlengkapan tas siaga: air, obat, senter, peluit, masker, dokumen" width="640" height="427" loading="lazy" decoding="async">
                 </div>
-                <span class="raksa-mono text-xs" data-edu-glossary-count>14 istilah resmi</span>
-            </div>
-            <div class="raksa-card-body">
-                <div class="flex flex-col gap-3">
-                    <div>
-                        <label for="raksa-edu-glossary-search" class="raksa-field-label">Cari istilah geologi atau peringatan</label>
-                        <input
-                            id="raksa-edu-glossary-search"
-                            type="search"
-                            class="raksa-input"
-                            placeholder="Contoh: KRB, APG, lahar, ZKGT, MMI, atau VONA"
-                            autocomplete="off"
-                            data-edu-glossary-search
-                        />
-                    </div>
-                    <div class="raksa-edu-chip-group" role="group" aria-label="Filter kategori kamus geologi" data-edu-glossary-categories></div>
-                </div>
+                <p class="raksa-source-label mt-4">Ringkasan dari Panduan Kesiapsiagaan Keluarga BNPB. Centangan hanya tersimpan di perangkat ini.</p>
+            </article>
 
-                <div class="raksa-edu-glossary-layout">
-                    <div>
-                        <p class="raksa-field-label">Pilih istilah untuk melihat penjelasan:</p>
-                        <div class="raksa-edu-term-list" data-edu-glossary-list>
-                            <p class="text-sm text-text-secondary">Aktifkan JavaScript untuk memakai filter interaktif kamus geologi.</p>
-                        </div>
-                    </div>
-                    <div data-edu-glossary-detail aria-live="polite"></div>
-                </div>
-            </div>
-        </section>
+            <article x-show="open === 'latihan'" x-cloak aria-labelledby="judul-latihan">
+                <h2 id="judul-latihan" class="guide-name">Latihan mengambil keputusan</h2>
+                <p class="guide-motto">Lima keadaan. Apa yang kamu lakukan lebih dulu?</p>
+                <div data-edu-quiz-root><p class="raksa-loading-state">Menyiapkan latihan…</p></div>
+            </article>
 
-        {{-- Bagian 3: Simulasi Kuis Keputusan 60 Detik (5 Skenario Edukatif) --}}
-        <section class="raksa-card" aria-labelledby="edu-quiz-title" data-tour-target="edu-quiz">
-            <div class="raksa-card-header">
-                <div class="flex items-center gap-2">
-                    <x-raksa.icon name="activity" class="size-5" />
-                    <h2 id="edu-quiz-title">Latihan Keputusan 60 Detik (5 Skenario)</h2>
-                </div>
-                <span class="raksa-mono text-xs" data-edu-quiz-progress>5 skenario edukatif</span>
-            </div>
+            <article x-show="open === 'kamus'" x-cloak aria-labelledby="judul-kamus">
+                <h2 id="judul-kamus" class="guide-name">Arti istilah</h2>
+                <p class="guide-motto">Istilah yang sering muncul di laporan dan berita.</p>
+                @include('components.raksa.glossary')
+            </article>
 
-            <div class="raksa-card-body">
-                <div class="raksa-edu-sim-banner" role="note">
-                    <span>Simulasi edukasi — bukan kejadian aktual. Latihan ini tidak memicu alarm, peta bahaya, atau laporan resmi.</span>
-                </div>
-
-                <div data-edu-quiz-root>
-                    <div class="raksa-empty-state">
-                        <x-raksa.icon name="activity" class="size-8" />
-                        <p class="text-sm">Latihan keputusan interaktif membutuhkan JavaScript aktif.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
+            <p class="raksa-source-label mt-8" data-offline-status role="status"></p>
+        </div>
     </div>
 </div>
+<noscript><style>[x-cloak] { display: block !important; }</style></noscript>
 @endsection
