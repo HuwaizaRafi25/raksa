@@ -22,7 +22,7 @@ class MagmaTokenManager
         $record = UpstreamToken::where('provider', self::PROVIDER)->first();
 
         if (! $record || empty($record->access_token_encrypted)) {
-            return null;
+            return ((string) config('raksa.magma.token')) ?: null;
         }
 
         if ($record->expired_at && $record->expired_at->isPast()) {
@@ -61,9 +61,13 @@ class MagmaTokenManager
 
         // 2. Pasang kunci keras 65 menit SEBELUM menembak API (mencegah spam jika error berulang)
         $lockedUntil = now()->addMinutes(max(65, $lockMinutes));
-        if ($existing) {
-            $existing->update(['locked_until' => $lockedUntil]);
-        }
+        // Baris dibuat lebih dulu agar login pertama yang gagal pun ikut terkunci.
+        UpstreamToken::updateOrCreate(
+            ['provider' => self::PROVIDER],
+            $existing
+                ? ['locked_until' => $lockedUntil]
+                : ['access_token_encrypted' => '', 'locked_until' => $lockedUntil]
+        );
 
         $endpoint = "{$baseUrl}/api/login/stakeholder";
 
@@ -83,6 +87,17 @@ class MagmaTokenManager
         }
 
         if (! $response->successful()) {
+            // Kredensial yang ditolak belum memakai jatah login: server membolehkan 10 kali gagal per jam,
+            // jadi salah ketik cukup ditunggu 6 menit. Saat 429, ikuti Retry-After dari server.
+            $wait = match ($response->status()) {
+                401 => 6 * 60,
+                429 => (int) $response->header('Retry-After') ?: null,
+                default => null,
+            };
+            if ($wait !== null) {
+                UpstreamToken::where('provider', self::PROVIDER)->update(['locked_until' => now()->addSeconds($wait)]);
+            }
+
             Log::warning('MAGMA login ditolak oleh server hulu.', [
                 'http_status' => $response->status(),
             ]);
@@ -98,8 +113,9 @@ class MagmaTokenManager
             throw new RuntimeException('Respons login MAGMA tidak mengandung field token yang valid.');
         }
 
+        // `expired_at` adalah tanggal terakhir: token mati di akhir hari itu (00.00 UTC, 07.00 WIB esoknya).
         $expiredAt = ! empty($payload['expired_at'])
-            ? Carbon::parse($payload['expired_at'])
+            ? Carbon::parse($payload['expired_at'], 'UTC')->utc()->startOfDay()->addDay()
             : now()->addDay();
 
         $daysRemaining = isset($payload['days_remaining'])
