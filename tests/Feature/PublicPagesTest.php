@@ -60,6 +60,26 @@ class PublicPagesTest extends TestCase
         $this->get('/laporan?jenis=gempa')->assertSee('Gempa M 5,4')->assertDontSee('Gunung Semeru meletus');
     }
 
+    public function test_report_switch_lists_every_type_and_keeps_shared_filters(): void
+    {
+        $page = $this->get('/laporan?jenis=gempa&q=palu')->assertOk();
+
+        foreach (['letusan', 'abu-penerbangan', 'gempa', 'gerakan-tanah', 'siaran-pers'] as $type) {
+            $page->assertSee('/laporan?q=palu&amp;jenis=' . $type, false);
+        }
+        $page->assertSee('Kekuatan gempa')->assertDontSee('Semua gunung');
+        $this->get('/gunung-api')->assertSee('/laporan?jenis=gerakan-tanah', false);
+    }
+
+    public function test_quakes_can_be_filtered_by_least_magnitude(): void
+    {
+        $this->event(['domain' => 'earthquake_bmkg', 'title' => 'Gempa', 'metric_primary' => 5.4]);
+        $this->event(['domain' => 'earthquake_bmkg', 'title' => 'Gempa', 'metric_primary' => 3.2]);
+
+        // Saringan gunung tidak berlaku untuk gempa, jadi tidak boleh mengosongkan daftar.
+        $this->get('/laporan?jenis=gempa&magnitudo=5&gunung=SMR')->assertSee('Gempa M 5,4')->assertDontSee('Gempa M 3,2')->assertSee('1 laporan cocok');
+    }
+
     public function test_invalid_report_filter_is_ignored_instead_of_failing(): void
     {
         $this->event(['domain' => 'earthquake_bmkg', 'title' => 'Gempa', 'metric_primary' => 5.4]);

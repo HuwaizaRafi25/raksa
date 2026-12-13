@@ -6,24 +6,22 @@
     $archive = $archiveStart ? \Carbon\Carbon::parse($archiveStart)->timezone('Asia/Jakarta')->locale('id') : null;
     $synced = $syncedAt ? \Carbon\Carbon::parse($syncedAt)->timezone('Asia/Jakarta')->locale('id') : null;
     $active = array_filter($filters);
+    $example = 'Contoh: ' . match ($filters['jenis']) {
+        'gempa' => 'Palu',
+        'gerakan-tanah' => 'Cianjur',
+        'siaran-pers' => 'hoaks',
+        default => 'lava',
+    };
 @endphp
 
 @section('content')
 <div class="raksa-container raksa-page">
-    <x-raksa.subnav label="Laporan" :items="['laporan' => 'Kejadian', 'gunung-api' => 'Gunung api']" />
+    <x-raksa.report-tabs :active="$filters['jenis']" :counts="$counts" :keep="\Illuminate\Support\Arr::only($filters, ['q', 'dari', 'sampai'])" />
     <x-raksa.page-intro title="Laporan kejadian" description="Laporan resmi PVMBG dan BMKG, disusun menurut waktu. Ketuk satu laporan untuk melihat peta dan rekomendasinya." />
-
-    <nav class="raksa-chips" aria-label="Jenis laporan" data-onboarding="report-types">
-        <a class="raksa-chip" href="{{ route('laporan', array_filter([...$filters, 'jenis' => null])) }}" @if (! $filters['jenis']) aria-current="true" @endif>Semua <span class="raksa-mono">{{ array_sum($counts) }}</span></a>
-        @foreach ($types as $key => $type)
-        <a class="raksa-chip" href="{{ route('laporan', array_filter([...$filters, 'jenis' => $key])) }}" @if ($filters['jenis'] === $key) aria-current="true" @endif>
-            <i class="raksa-mark" data-type="{{ $key }}" aria-hidden="true"></i>{{ $type['label'] }} <span class="raksa-mono">{{ $counts[$key] }}</span>
-        </a>
-        @endforeach
-    </nav>
 
     <form method="get" action="{{ route('laporan') }}" class="report-filter" data-onboarding="report-filter">
         @if ($filters['jenis'])<input type="hidden" name="jenis" value="{{ $filters['jenis'] }}">@endif
+        @if ($byVolcano)
         <div>
             <label class="raksa-field-label" for="f-gunung">Gunung api</label>
             <select class="raksa-select" id="f-gunung" name="gunung" data-combobox="Ketik nama gunung">
@@ -31,12 +29,23 @@
                 @foreach ($volcanoes as $code => $name)<option value="{{ $code }}" @selected($filters['gunung'] === $code)>{{ $name }}</option>@endforeach
             </select>
         </div>
+        @elseif ($filters['jenis'] === 'gempa')
+        <div>
+            <label class="raksa-field-label" for="f-magnitudo">Kekuatan gempa</label>
+            <select class="raksa-select" id="f-magnitudo" name="magnitudo">
+                <option value="">Semua kekuatan</option>
+                @foreach ([3, 4, 5, 6, 7] as $least)<option value="{{ $least }}" @selected($filters['magnitudo'] === (string) $least)>M {{ $least }} ke atas</option>@endforeach
+            </select>
+        </div>
+        @endif
         <div><label class="raksa-field-label" for="f-dari">Dari tanggal</label><input class="raksa-input" type="date" id="f-dari" name="dari" value="{{ $filters['dari'] }}"></div>
         <div><label class="raksa-field-label" for="f-sampai">Sampai tanggal</label><input class="raksa-input" type="date" id="f-sampai" name="sampai" value="{{ $filters['sampai'] }}"></div>
-        <div><label class="raksa-field-label" for="f-q">Kata kunci</label><input class="raksa-input" type="search" id="f-q" name="q" maxlength="80" value="{{ $filters['q'] }}" placeholder="Contoh: Melonguane"></div>
+        <div><label class="raksa-field-label" for="f-q">{{ $filters['jenis'] === 'gempa' ? 'Daerah' : 'Kata kunci' }}</label><input class="raksa-input" type="search" id="f-q" name="q" maxlength="80" value="{{ $filters['q'] }}" placeholder="{{ $example }}"></div>
         <button class="raksa-btn raksa-btn-primary">Saring</button>
         @if ($active)<a class="raksa-btn raksa-btn-ghost" href="{{ route('laporan') }}">Hapus saringan</a>@endif
     </form>
+
+    @if ($active && $page->total())<p class="report-found" role="status">{{ $page->total() }} laporan cocok.</p>@endif
 
     @forelse ($days as $day => $reports)
     <section class="report-day" aria-labelledby="hari-{{ $day }}">

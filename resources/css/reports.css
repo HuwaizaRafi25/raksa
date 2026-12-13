@@ -3,6 +3,7 @@
 .back-link:hover { text-decoration: underline; }
 
 .report-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); align-items: end; gap: 0.75rem; margin-top: 1.5rem; padding-block: 1.25rem; border-block: 1px solid var(--raksa-border); }
+.report-found { margin-top: 1.5rem; color: var(--raksa-text-secondary); }
 .report-day { margin-top: 2.5rem; }
 .report-day > h2 { padding-bottom: 0.625rem; border-bottom: 2px solid var(--raksa-text-primary); font-size: 1.125rem; }
 .report-day h2::first-letter { text-transform: uppercase; }

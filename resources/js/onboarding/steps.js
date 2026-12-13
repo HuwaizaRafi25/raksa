@@ -8,7 +8,7 @@ const STEPS = {
     now: ['Yang terjadi sekarang', 'Ringkasan laporan resmi terbaru di seluruh Indonesia.'],
     feed: ['Daftar kejadian', 'Ketuk satu kejadian untuk melihat tempatnya di peta.'],
     'report-types': ['Pilih jenis laporan', 'Letusan, abu penerbangan, gempa, gerakan tanah, atau siaran pers.'],
-    'report-filter': ['Persempit', 'Saring menurut gunung, tanggal, atau kata kunci.'],
+    'report-filter': ['Persempit', 'Saring menurut gunung, kekuatan gempa, tanggal, atau kata kunci.'],
     'volcano-search': ['Cari gunung', 'Ketik nama gunung atau kabupatennya.'],
     'volcano-status': ['Tingkat dan jarak aman', 'Tingkat aktivitas terakhir dari PVMBG dan radius yang harus dijauhi.'],
     'sim-tabs': ['Pilih bahaya', 'Abu, lahar, tsunami, atau gempa.'],

@@ -14,11 +14,11 @@ class EventPresenter
 {
     /** Jenis laporan yang dikenal publik => domain di database. */
     public const TYPES = [
-        'letusan' => ['label' => 'Letusan gunung api', 'domains' => ['volcano_ven']],
-        'abu-penerbangan' => ['label' => 'Peringatan abu penerbangan (VONA)', 'domains' => ['volcano_vona']],
-        'gempa' => ['label' => 'Gempa bumi', 'domains' => ['earthquake_bmkg', 'earthquake_magma']],
-        'gerakan-tanah' => ['label' => 'Gerakan tanah', 'domains' => ['landslide']],
-        'siaran-pers' => ['label' => 'Siaran pers PVMBG', 'domains' => ['press_release']],
+        'letusan' => ['label' => 'Letusan gunung api', 'short' => 'Letusan', 'domains' => ['volcano_ven']],
+        'abu-penerbangan' => ['label' => 'Peringatan abu penerbangan (VONA)', 'short' => 'Abu penerbangan', 'domains' => ['volcano_vona']],
+        'gempa' => ['label' => 'Gempa bumi', 'short' => 'Gempa', 'domains' => ['earthquake_bmkg', 'earthquake_magma']],
+        'gerakan-tanah' => ['label' => 'Gerakan tanah', 'short' => 'Gerakan tanah', 'domains' => ['landslide']],
+        'siaran-pers' => ['label' => 'Siaran pers PVMBG', 'short' => 'Siaran pers', 'domains' => ['press_release']],
     ];
 
     private const ZONES = ['Asia/Jakarta' => 'WIB', 'Asia/Makassar' => 'WITA', 'Asia/Jayapura' => 'WIT'];

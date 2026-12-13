@@ -10,7 +10,7 @@
 
 @section('content')
 <div class="raksa-container raksa-page">
-    <x-raksa.subnav label="Laporan" :items="['laporan' => 'Kejadian', 'gunung-api' => 'Gunung api']" />
+    <x-raksa.report-tabs />
     <x-raksa.page-intro title="Gunung api" description="Tingkat aktivitas menurut PVMBG. Pilih satu gunung untuk melihat jarak aman, letusan, dan simulasinya." />
 
     <div class="mb-8 max-w-md" data-onboarding="volcano-search">
