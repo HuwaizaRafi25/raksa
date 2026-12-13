@@ -63,7 +63,7 @@ class VolcanoController extends Controller
             ?? $recentVen->first(fn (HazardEvent $e) => (float) $e->metric_primary > 0 && $e->official_published_at?->gte(now()->subHours(24)));
 
         $ashHeightM = $ashSource ? (float) $ashSource->metric_primary : 0.0;
-        $ashPlumeEstimate = $this->ashPlume->calculate(
+        $ashPlumeEstimate = $weatherSnap === null ? null : $this->ashPlume->calculate(
             ventLat: (float) $volcano->lat,
             ventLon: (float) $volcano->lon,
             ashHeightAboveSummitM: $ashHeightM,
@@ -71,11 +71,12 @@ class VolcanoController extends Controller
             windFromDeg: (float) $weatherSnap->wind_from_deg
         );
 
-        $rainSlopeIndex = $this->rainSlope->calculate(
+        // KRB tidak diturunkan dari level aktivitas: KRB hanya berasal dari peta resmi PVMBG.
+        $rainSlopeIndex = $weatherSnap === null ? null : $this->rainSlope->calculate(
             zkgtLevel: null,
-            volcanoKrbIndga: $volcano->activity_level >= 3 ? 3 : 2,
+            volcanoKrbIndga: null,
             hasVolcanoAdvisory: false,
-            nearestVolcanoLevel: (int) $volcano->activity_level,
+            nearestVolcanoLevel: $volcano->activity_level,
             nearestVolcanoDistanceKm: 0.0,
             rain1hMm: (float) $weatherSnap->rain_1h_mm,
             rain24hMm: (float) $weatherSnap->rain_24h_mm,
@@ -99,7 +100,7 @@ class VolcanoController extends Controller
                     'lat' => (float) $volcano->lat,
                     'lon' => (float) $volcano->lon,
                     'elevation_m' => (int) $volcano->elevation_m,
-                    'activity_level' => (int) $volcano->activity_level,
+                    'activity_level' => $volcano->activity_level,
                     'status_label' => $volcano->status_label,
                     'status_since' => $volcano->status_since?->toDateString(),
                     'has_vona' => (bool) $volcano->has_vona,
