@@ -1,167 +1,73 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
-import { startSummary } from './dashboard/summary.js';
-import { startLocation } from './dashboard/location.js';
-import { startExpert } from './dashboard/expert.js';
+import { enhanceAll } from './ui/combobox.js';
+import { mountFinder } from './ui/finder.js';
 
-// STEP 02.4 — Preferensi UI saja; data keluarga tetap untuk IndexedDB pada Phase 05.
-const STORAGE_KEY = 'raksa.ui.preferences.v1';
-const DEFAULTS = Object.freeze({ theme: 'light', mode: 'warga', contrast: 'normal' });
-const ALLOWED = Object.freeze({
-    theme: ['light', 'dark'],
-    mode: ['warga', 'pakar'],
-    contrast: ['normal', 'high'],
-});
-
-function normalizePreferences(value) {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return { ...DEFAULTS };
-    return {
-        theme: ALLOWED.theme.includes(value.theme) ? value.theme : DEFAULTS.theme,
-        mode: ALLOWED.mode.includes(value.mode) ? value.mode : DEFAULTS.mode,
-        contrast: ALLOWED.contrast.includes(value.contrast) ? value.contrast : DEFAULTS.contrast,
-    };
-}
+// Pilihan tampilan saja. Data keluarga disimpan terpisah di perangkat (IndexedDB).
+const STORAGE_KEY = 'raksa.ui.preferences.v2';
+const CHOICES = Object.freeze({ theme: ['light', 'dark'], contrast: ['normal', 'high'], text: ['normal', 'large'] });
 
 function readPreferences() {
-    try {
-        return normalizePreferences(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
-    } catch {
-        return { ...DEFAULTS };
-    }
-}
-
-function applyPreferences(value) {
-    const { theme, mode, contrast } = normalizePreferences(value);
-    Object.assign(document.documentElement.dataset, { theme, mode, contrast });
-}
-
-function savePreferences(value) {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizePreferences(value)));
-    } catch {
-        // Penyimpanan dapat diblokir browser. Preferensi sesi tetap berfungsi.
-    }
-}
-
-function updatePreference(store, key, value) {
-    if (!ALLOWED[key].includes(value)) return;
-    store[key] = value;
-    applyPreferences(store);
-    savePreferences(store);
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') ?? {}; } catch { /* Penyimpanan diblokir: pakai bawaan. */ }
+    return Object.fromEntries(Object.entries(CHOICES).map(([key, values]) => [key, values.includes(saved[key]) ? saved[key] : values[0]]));
 }
 
 Alpine.store('raksa', {
     ...readPreferences(),
-    setTheme(theme) { updatePreference(this, 'theme', theme); },
-    toggleTheme() { this.setTheme(this.theme === 'dark' ? 'light' : 'dark'); },
-    setMode(mode) { updatePreference(this, 'mode', mode); },
-    setContrast(contrast) { updatePreference(this, 'contrast', contrast); },
-    toggleContrast() { this.setContrast(this.contrast === 'high' ? 'normal' : 'high'); },
-    resetPreferences() {
-        Object.assign(this, DEFAULTS);
-        applyPreferences(this);
-        savePreferences(this);
+    toggle(key) {
+        const [off, on] = CHOICES[key];
+        this[key] = this[key] === on ? off : on;
+        const chosen = Object.fromEntries(Object.keys(CHOICES).map(name => [name, this[name]]));
+        Object.assign(document.documentElement.dataset, chosen);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chosen)); } catch { /* Tetap berlaku untuk halaman ini. */ }
     },
 });
-
-// Terapkan tema sebelum Alpine membuka elemen x-cloak.
-applyPreferences(Alpine.store('raksa'));
+Object.assign(document.documentElement.dataset, readPreferences());
 window.Alpine = Alpine;
 Alpine.start();
 
-// Ukur konten header, bukan tinggi header yang telah dipengaruhi oleh min-height.
-// Ini mencegah ukuran header terkunci ketika layar kembali melebar.
-function initializeHeaderMeasurement() {
-    const root = document.documentElement;
-    const header = document.querySelector('.raksa-header');
-    const content = header?.querySelector('[data-raksa-header-content]');
-    if (!header || !content) return;
+// Tinggi kepala halaman dipakai oleh peta dan elemen lengket.
+const header = document.querySelector('.raksa-header');
+if (header) new ResizeObserver(() => document.documentElement.style.setProperty('--raksa-header-height', `${header.offsetHeight}px`)).observe(header);
 
-    const measure = () => {
-        const style = getComputedStyle(header);
-        const extra = ['borderTopWidth', 'borderBottomWidth', 'paddingTop', 'paddingBottom']
-            .reduce((sum, name) => sum + (parseFloat(style[name]) || 0), 0);
-        const minimum = 4.5 * (parseFloat(getComputedStyle(root).fontSize) || 16);
-        const height = Math.ceil(Math.max(minimum, content.getBoundingClientRect().height + extra));
-        const value = `${height}px`;
-        if (root.style.getPropertyValue('--raksa-header-height') !== value) {
-            root.style.setProperty('--raksa-header-height', value);
-        }
-    };
+// Saringan nama dan tingkat di daftar gunung api; kotak yang sama dipakai kamus istilah.
+const filterInput = document.querySelector('[data-filter-list]'), levelFilter = document.querySelector('[data-level-filter]');
+const applyFilter = () => {
+    const query = filterInput.value.trim().toLowerCase(), items = [...document.querySelectorAll(filterInput.dataset.filterList)];
+    const level = levelFilter?.querySelector('[aria-pressed="true"]').dataset.level ?? '';
+    items.forEach(item => { item.hidden = !item.dataset.search.includes(query) || (level !== '' && item.closest('.level-section')?.dataset.level !== level); });
+    document.querySelectorAll('.level-section').forEach(section => { section.hidden = !section.querySelector('[data-search]:not([hidden])'); });
+    document.querySelector('[data-filter-empty]').hidden = items.some(item => !item.hidden);
+};
+filterInput?.addEventListener('input', applyFilter);
+levelFilter?.addEventListener('click', ({ target }) => {
+    const chosen = target.closest('[data-level]');
+    if (!chosen) return;
+    levelFilter.querySelectorAll('[data-level]').forEach(chip => chip.setAttribute('aria-pressed', String(chip === chosen)));
+    applyFilter();
+});
 
-    measure();
-    if ('ResizeObserver' in window) {
-        const observer = new ResizeObserver(measure);
-        observer.observe(content);
-    } else {
-        window.addEventListener('resize', measure, { passive: true });
-    }
-}
+enhanceAll();
+mountFinder(document.querySelector('[data-finder]'));
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializeHeaderMeasurement, { once: true });
-} else {
-    initializeHeaderMeasurement();
-}
+// Setiap halaman hanya mengunduh modulnya sendiri.
+const MODULES = [
+    ['[data-raksa-home]', () => import('./home/index.js'), (m, node) => m.startHome(node), '[data-now-title]', 'Peta gagal dimuat. Muat ulang halaman, atau buka menu Laporan.'],
+    ['[data-raksa-simulation]', () => import('./simulation/index.js'), (m, node) => m.startSimulation(node), '[data-sim-status]', 'Simulasi gagal dimuat. Muat ulang halaman saat daring.'],
+    ['[data-mini-map]', () => import('./maps/mini.js'), m => m.mountMiniMaps()],
+    ['[data-volcano-cameras]', () => import('./volcano/cameras.js'), (m, node) => m.mountCameras(node)],
+    ['[data-raksa-passport]', () => import('./passport/index.js'), (m, node) => m.startPassport(node), '[data-passport-status]', 'Siaga keluarga gagal dimuat. Muat ulang saat daring.'],
+    ['[data-raksa-education]', () => import('./education/index.js'), (m, node) => m.startEducation(node), '[data-edu-quiz-root]', 'Latihan gagal dimuat. Muat ulang halaman saat ada internet.'],
+    ['[data-raksa-tour-trigger]', () => import('./onboarding/index.js'), m => m.startOnboarding()],
+];
 
-startSummary();
-startLocation();
-startExpert();
-
-// Muat MapLibre hanya pada halaman yang memiliki peta.
-if (document.getElementById('raksa-map')) {
-    import('./maps/index.js').then(({ startMap }) => startMap()).catch(() => {
-        const status = document.getElementById('raksa-map-status');
-        if (status) status.textContent = 'Peta gagal dimuat. Muat ulang halaman atau buka sumber resmi.';
+for (const [selector, load, start, statusSelector, message] of MODULES) {
+    const node = document.querySelector(selector);
+    if (!node) continue;
+    load().then(module => start(module, node)).catch(error => {
+        console.error('[RAKSA] Modul gagal dimuat:', error);
+        const status = statusSelector && document.querySelector(statusSelector);
+        if (status) { status.textContent = message; status.hidden = false; }
     });
-}
-
-// Phase 05 — lazy-load Paspor Siaga hanya pada halaman yang bersangkutan.
-if (document.querySelector('[data-raksa-passport]')) {
-    import('./passport/index.js')
-        .then(({ startPassport }) => startPassport())
-        .catch(() => {
-            const status = document.querySelector('[data-passport-status]');
-            if (status) status.textContent = 'Modul Paspor Siaga gagal dimuat. Muat ulang saat online.';
-        });
-}
-
-// Phase 06 — lazy-load Pusat Edukasi.
-if (document.querySelector('[data-raksa-education]')) {
-    import('./education/index.js')
-        .then(({ startEducation }) => startEducation())
-        .catch((error) => {
-            console.error('[RAKSA] Edukasi gagal dimuat:', error);
-
-            const status = document.querySelector('[data-edu-speech-status]');
-            if (status) {
-                status.textContent =
-                    'Modul Edukasi gagal dimuat. Muat ulang halaman saat online.';
-            }
-        });
-}
-
-// Phase 07 — contextual onboarding.
-if (document.querySelector('[data-raksa-tour-trigger]')) {
-    import('./onboarding/index.js')
-        .then(({ startOnboarding }) => startOnboarding())
-        .catch((error) => {
-            console.error('[RAKSA] Onboarding gagal dimuat:', error);
-        });
-}
-
-
-// Phase 06 — lazy-load Ruang Cek Fakta.
-if (document.querySelector('[data-raksa-fact-check]')) {
-    import('./fact-check/index.js')
-        .then(({ startFactCheck }) => startFactCheck())
-        .catch((error) => {
-            console.error('[RAKSA] Cek Fakta gagal dimuat:', error);
-
-            const status = document.querySelector('[data-fc-freshness]');
-            if (status) {
-                status.textContent =
-                    'Modul Cek Fakta gagal dimuat. Muat ulang halaman saat online.';
-            }
-        });
 }
