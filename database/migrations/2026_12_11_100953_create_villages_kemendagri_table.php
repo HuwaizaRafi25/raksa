@@ -15,7 +15,12 @@ return new class extends Migration
             $table->string('regency_name', 100)->index();
             $table->string('province_name', 80);
             // Kolom gabungan nama desa + kecamatan + kabupaten + provinsi untuk pencarian kilat
-            $table->string('search_text', 300)->fullText();
+            $table->string('search_text', 300);
+
+            // SQLite (test) tidak mendukung FULLTEXT.
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                $table->fullText('search_text');
+            }
         });
     }
 

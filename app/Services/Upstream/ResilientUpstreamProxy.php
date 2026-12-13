@@ -35,6 +35,8 @@ class ResilientUpstreamProxy
         ?callable $extractPublishedAt = null,
         string $primarySource = 'MAGMA Indonesia, PVMBG'
     ): array {
+        // Cache dipisah per host, supaya data server tiruan tidak pernah tersaji sebagai data resmi.
+        $cacheKey = parse_url($url, PHP_URL_HOST) . ":{$cacheKey}";
         $freshKey = "raksa:fresh:{$cacheKey}";
         $staleKey = "raksa:stale:{$cacheKey}";
         $cooldownKey = "raksa:cooldown:{$cacheKey}";
@@ -224,17 +226,20 @@ class ResilientUpstreamProxy
             ];
         }
 
+        $freshness = $this->buildFreshness(
+            syncedAt: now(),
+            officialPublishedAt: null,
+            stale: true,
+            staleReason: $reason . ' (Belum ada data cache tersimpan.)',
+            primarySource: $primarySource,
+            forceExpired: true
+        );
+
         return [
             'ok' => false,
             'data' => null,
-            'freshness' => $this->buildFreshness(
-                syncedAt: now(),
-                officialPublishedAt: null,
-                stale: true,
-                staleReason: $reason . ' (Belum ada data cache tersimpan.)',
-                primarySource: $primarySource,
-                forceExpired: true
-            ),
+            // `never_synced` membedakan "belum pernah ada data" dari cache yang kedaluwarsa.
+            'freshness' => [...$freshness, 'never_synced' => true],
             'http_status' => $httpStatus,
         ];
     }
