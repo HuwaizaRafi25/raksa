@@ -70,6 +70,26 @@ class OfficialSourceTest extends TestCase
         $this->getJson('/api/v1/raksa/wind-profile?lat=-8.1&lon=112.9')->assertStatus(503);
     }
 
+    public function test_wind_for_a_reported_eruption_starts_at_the_hour_of_the_eruption(): void
+    {
+        $this->travelTo('2026-12-13 13:00:00');
+        Http::fake(['*' => Http::response(['hourly' => ['time' => []]])]);
+
+        $this->getJson('/api/v1/raksa/wind-profile?lat=-8.1&lon=112.9&at=2026-12-13T16:28:00%2B07:00')->assertOk();
+
+        Http::assertSent(fn ($request): bool => $request['start_hour'] === '2026-12-13T09:00' && $request['end_hour'] === '2026-12-14T09:00' && ! isset($request['forecast_hours']));
+    }
+
+    #[TestWith(['2026-10-01T00:00:00Z'])]
+    #[TestWith(['2026-12-14T13:00:00Z'])]
+    #[TestWith(['kemarin-sore'])]
+    public function test_wind_is_only_given_for_the_last_month(string $at): void
+    {
+        $this->travelTo('2026-12-13 13:00:00');
+
+        $this->getJson("/api/v1/raksa/wind-profile?lat=-8.1&lon=112.9&at={$at}")->assertUnprocessable();
+    }
+
     #[TestWith(['nearby-hazards'])]
     #[TestWith(['wind-profile'])]
     public function test_place_outside_indonesia_is_rejected(string $path): void
