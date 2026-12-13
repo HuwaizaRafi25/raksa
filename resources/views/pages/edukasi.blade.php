@@ -3,7 +3,7 @@
 @section('description', 'Yang harus dilakukan sebelum, saat, dan sesudah gempa, erupsi, lahar, longsor, dan tsunami. Bisa dibaca tanpa internet.')
 @php
     $topics = config('panduan');
-    $bag = ['Air minum', 'Makanan tahan lama', 'Obat rutin dan P3K', 'Senter dan baterai cadangan', 'Peluit', 'Masker', 'Salinan dokumen penting dalam wadah kedap air', 'Pakaian ganti', 'Power bank', 'Kebutuhan bayi dan lansia'];
+    $bag = config('tas');
     $menu = array_map(static fn (array $topic): string => $topic[0], $topics) + ['tingkat' => 'Tingkat dan KRB', 'tas-siaga' => 'Tas siaga', 'latihan' => 'Latihan', 'kamus' => 'Arti istilah'];
 @endphp
 

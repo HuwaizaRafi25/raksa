@@ -20,7 +20,7 @@ Respons data menyertakan blok `freshness` (`state`: `LIVE`, `DEGRADED`, `EXPIRED
 | GET | `/audit-location?lat=&lon=` atau `?adm4=` | Rapor lokasi. Jika `official_zones_available` bernilai `false`, zona kosong **bukan** berarti di luar kawasan rawan. `nearest_volcano.sectoral_km` adalah jarak terjauh yang disebut rekomendasi untuk arah tertentu, atau `null` |
 | GET | `/villages?q=` | Pencarian desa |
 | GET | `/fact-check` | Klarifikasi dan kamera |
-| POST | `/ask` | Tanya RAKSA, 30 per menit. Isi: `question` (3 sampai 500 huruf) dan `context` dari jawaban sebelumnya (`volcano`, `topic`) untuk pertanyaan lanjutan. Balasan: `answers`, `urgent`, `context`, `read_by_model` |
+| POST | `/ask` | Tanya RAKSA, 60 per menit. Menangani keadaan darurat, nama desa, cuaca, nomor penting, dan pertanyaan tentang laporan, tanpa perlu model bahasa. Isi: `question` (3 sampai 500 huruf) dan `context` dari jawaban sebelumnya (`volcano`, `topic`) untuk pertanyaan lanjutan. Balasan: `answers`, `urgent`, `context`, `read_by_model` |
 | POST | `/explain` | Ringkasan literasi (20 per menit) |
 | GET | `/sitrep/{domain}/{id}?format=json|cap` | Ekspor laporan |
 | POST | `/devices/subscribe` | Daftar titik pantau perangkat (30 per menit) |

@@ -5,7 +5,7 @@
 - Yang dinilai hanya **web**, cabang `fix/audit-and-map-ui`. Aplikasi Android tidak dinilai ulang.
 - Peran diambil dari `PENILAIAN_RAKSA_V2.md`. **Suara tiap peran adalah dugaan, bukan wawancara.** Belum ada warga, petugas BPBD, atau ahli PVMBG yang mencoba.
 - Penilainya adalah AI yang juga ikut menulis kodenya. Anggap nilainya condong ke atas, dan uji ke orang sungguhan.
-- Diperiksa dengan: 113 tes PHP dan 32 tes JavaScript (semua lulus), Chrome di ukuran 360, 390, 1280, dan 1440 piksel dengan data MAGMA dan BMKG asli, `npm audit` dan `composer audit` (0 temuan).
+- Diperiksa dengan: 125 tes PHP dan 32 tes JavaScript (semua lulus), Chrome di ukuran 360, 390, 1280, dan 1440 piksel dengan data MAGMA dan BMKG asli, `npm audit` dan `composer audit` (0 temuan).
 - **Tidak** diperiksa: HP fisik, pembaca layar sungguhan (TalkBack, NVDA), beban banyak pengunjung, dan server produksi.
 
 ## Kesimpulan

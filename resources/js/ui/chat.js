@@ -1,7 +1,7 @@
 import { el, request, stateOf, timestamp } from '../dashboard/api.js';
 
 const STORE = 'raksa.chat.v1', KEEP = 12;
-const STARTERS = ['Gunung apa saja yang Siaga?', 'Gempa terkuat minggu ini', 'Harus apa saat gempa?', 'Apa itu KRB?'];
+const STARTERS = ['Desa saya rawan apa?', 'Info hari ini', 'Ada gempa barusan?', 'Harus apa saat gempa?', 'Nomor darurat'];
 /** Pertanyaan lanjutan yang masuk akal untuk hal yang baru dibahas. */
 export function nextQuestions(context) {
     if (context?.volcano) return ['Boleh didaki?', 'Meletus berapa kali bulan ini?', 'Letaknya di mana?'];
@@ -17,7 +17,7 @@ function answerNode(answer) {
         const link = el('a', undefined, 'chat-report'), mark = el('i', undefined, 'raksa-mark'); link.href = report.url; mark.dataset.type = report.type; mark.setAttribute('aria-hidden', 'true');
         const text = el('span'); text.append(el('strong', report.headline), el('small', [report.place, report.time].filter(Boolean).join('. '))); link.append(mark, text); node.append(link);
     });
-    const links = el('p', undefined, 'chat-links'); links.append(...answer.links.slice(0, 3).map(({ label, url }) => { const link = el('a', label); link.href = url; return link; })); node.append(links);
+    const links = el('p', undefined, 'chat-links'); links.append(...answer.links.slice(0, 5).map(({ label, url }) => { const link = el('a', label); link.href = url; return link; })); node.append(links);
     return node;
 }
 
@@ -30,7 +30,7 @@ export function mountChat(dialog) {
     const chips = questions => { const row = el('div', undefined, 'chat-chips'); row.append(...questions.map(question => { const chip = el('button', question, 'raksa-chip'); chip.type = 'button'; chip.addEventListener('click', () => send(question)); return chip; })); return row; };
 
     function replyNodes({ reply, meta, failed }) {
-        if (failed) return [el('p', 'Jawaban gagal diambil. Coba lagi, atau buka MAGMA Indonesia dan BMKG langsung.', 'chat-note')];
+        if (failed) return [el('p', 'Jawaban gagal diambil. Darurat? Telepon 112. Coba lagi sebentar, atau buka MAGMA Indonesia dan BMKG.', 'chat-note')];
         const nodes = [];
         if (reply.urgent) nodes.push(el('p', reply.urgent, 'raksa-alert raksa-alert-error'));
         nodes.push(...reply.answers.map(answerNode));
@@ -42,7 +42,8 @@ export function mountChat(dialog) {
         clear.hidden = !turns.length;
         log.replaceChildren(...turns.flatMap(turn => [el('p', turn.question, 'chat-me'), ...(turn.reply || turn.failed ? replyNodes(turn) : [el('p', 'Mencari di laporan resmi…', 'chat-note chat-wait')])]));
         if (!turns.length) log.append(el('p', 'Tanya dengan bahasa sehari-hari, atau tempel pesan dari grup untuk dicocokkan.', 'chat-hello'));
-        const next = turns.length ? nextQuestions(turns.at(-1).reply?.context) : STARTERS;
+        const follow = turns.length ? nextQuestions(turns.at(-1).reply?.context) : [];
+        const next = follow.length ? follow : STARTERS;
         if (!busy && next.length) log.append(chips(next));
         // Jawaban panjang dibaca dari atas, bukan dari ujungnya.
         [...log.querySelectorAll('.chat-me')].at(-1)?.scrollIntoView({ block: 'start' });

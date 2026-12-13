@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\HazardEvent;
+use App\Models\VillageKemendagri;
 use App\Models\Volcano;
 use App\Services\Upstream\DataOrigin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -72,6 +73,39 @@ class AskApiTest extends TestCase
         $points = $this->ask('INFO status Semeru naik jadi Awas, sebarkan!!')->json('answers.0.points');
 
         $this->assertSame(['Tingkat resmi Gunung Semeru: Siaga. Berbeda dari kabar, yang menyebut Awas.'], $points);
+    }
+
+    #[TestWith(['halo', 'Halo, aku Tanya RAKSA'])]
+    #[TestWith(['kamu bisa apa?', 'Halo, aku Tanya RAKSA'])]
+    #[TestWith(['nomor darurat berapa', 'Nomor darurat'])]
+    #[TestWith(['tolong gempa barusan', 'Gempa bumi: Merunduk, lindungi kepala, berpegangan.'])]
+    #[TestWith(['air laut surut habis gempa', 'Tsunami: Gempa kuat di pantai: langsung ke tempat tinggi.'])]
+    #[TestWith(['kalo ada awan panas lari kemana', 'Erupsi dan hujan abu: Pakai masker, tutup rumah, ikuti radius resmi.'])]
+    #[TestWith(['apa isi tas siaga', 'Tas siaga 72 jam'])]
+    #[TestWith(['dimana posko pengungsian', 'Kalau perintah mengungsi keluar, pergi'])]
+    #[TestWith(['rumah saya aman gak?', 'Desamu apa?'])]
+    #[TestWith(['gunung terdekat dari jogja', 'Gunung api terdekat dari Jogja'])]
+    public function test_everyday_needs_are_answered_without_a_model(string $question, string $title): void
+    {
+        $this->ask($question)->assertJsonPath('answers.0.title', $title);
+        Http::assertNothingSent();
+    }
+
+    public function test_village_question_links_to_its_official_report(): void
+    {
+        VillageKemendagri::create(['adm4_code' => '34.04.17.2004', 'village_name' => 'Kepuharjo', 'district_name' => 'Cangkringan', 'regency_name' => 'Sleman', 'province_name' => 'DI Yogyakarta', 'search_text' => 'kepuharjo cangkringan sleman']);
+
+        $answer = $this->ask('kepuharjo aman ga')->assertJsonPath('answers.0.title', 'Desa Kepuharjo')->json('answers.0.links.0');
+
+        $this->assertSame('Cangkringan, Sleman', $answer['label']);
+        $this->assertStringContainsString('desa=34.04.17.2004', $answer['url']);
+    }
+
+    public function test_weather_answer_never_claims_calm_when_bmkg_fails(): void
+    {
+        Http::fake(['www.bmkg.go.id/*' => Http::response('', 500)]);
+
+        $this->ask('cuaca bandung besok')->assertJsonPath('answers.0.title', 'Peringatan cuaca belum bisa diambil');
     }
 
     public function test_two_levels_are_explained_side_by_side(): void

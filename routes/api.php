@@ -50,7 +50,7 @@ Route::prefix('v1/raksa')->middleware('throttle:120,1')->group(function (): void
         ->middleware('throttle:20,1,explain');
 
     // Tanya RAKSA: dijawab dari laporan resmi, model bahasa hanya membaca pertanyaannya
-    Route::post('/ask', AskController::class)->middleware('throttle:30,1,ask');
+    Route::post('/ask', AskController::class)->middleware('throttle:60,1,ask');
 
     // 6. Ekspor Laporan Situasi (JSON) & Common Alerting Protocol (CAP v1.2 XML)
     Route::get('/sitrep/{domain}/{id}', [SitrepController::class, 'show']);

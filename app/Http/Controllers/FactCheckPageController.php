@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\HazardEvent;
 use App\Services\Raksa\EventPresenter;
+use App\Services\Raksa\EverydayAnswers;
 use App\Services\Raksa\QuestionAnswerer;
 use App\Services\Raksa\QuestionReader;
 use App\Services\Raksa\RumorChecker;
@@ -15,14 +16,19 @@ use Illuminate\Http\Request;
 class FactCheckPageController extends Controller
 {
     /** GET /cek-fakta */
-    public function __invoke(Request $request, RumorChecker $checker, EventPresenter $presenter, QuestionReader $reader, QuestionAnswerer $answerer): View
+    public function __invoke(Request $request, RumorChecker $checker, EventPresenter $presenter, QuestionReader $reader, QuestionAnswerer $answerer, EverydayAnswers $everyday): View
     {
         $input = $request->query('kabar');
         $rumor = is_string($input) ? mb_substr(trim($input), 0, 500) : '';
 
         $reading = mb_strlen($rumor) >= 4 ? $reader->read($rumor) : null;
         // Pertanyaan dijawab langsung; pernyataan (pesan berantai) dicocokkan dengan laporan.
-        $answers = $reading !== null && $reading['asks'] ? $answerer->answer($reading) : [];
+        $emergency = $reading !== null ? $everyday->emergency($reading) : null;
+        $answers = match (true) {
+            $reading === null => [],
+            $emergency !== null => [$emergency],
+            default => $everyday->answer($reading) ?: ($reading['asks'] ? $answerer->answer($reading) : []),
+        };
 
         return view('pages.cek-fakta', [
             'answers' => $answers,

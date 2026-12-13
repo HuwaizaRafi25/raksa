@@ -14,7 +14,7 @@ Web kesadaran dan kesiapsiagaan bencana geologi Indonesia. RAKSA menjawab satu p
 | Simulasi `/simulasi` | Sebaran abu, aliran lahar, waktu tiba tsunami, guncangan gempa |
 | Panduan `/edukasi` | Yang harus dilakukan sebelum, saat, dan sesudah; tas siaga; latihan; arti istilah |
 | Cek kabar `/cek-fakta` | Membandingkan kabar dengan laporan resmi, dan menjawab pertanyaan bahasa sehari-hari dari data yang tersimpan |
-| Tanya RAKSA (semua halaman, atau Ctrl K) | Percakapan singkat yang dijawab dari laporan resmi dan mengingat pertanyaan sebelumnya |
+| Tanya RAKSA (semua halaman, atau Ctrl K) | Percakapan singkat: langkah darurat, rapor desa, cuaca, nomor penting, dan laporan resmi. Mengingat pertanyaan sebelumnya, tanpa perlu model bahasa |
 | Siaga keluarga `/paspor-siaga` | Tempat keluarga dan rencana bila terpisah, tersimpan di perangkat |
 
 Tampilan mendukung tema gelap, kontras tinggi, dan huruf besar. Warna bahaya memakai palet Okabe-Ito dan selalu disertai bentuk, angka, atau teks. Panduan dan Siaga keluarga bisa dibuka tanpa internet sesudah dibuka sekali (perlu hasil `npm run build` dan HTTPS atau localhost).
