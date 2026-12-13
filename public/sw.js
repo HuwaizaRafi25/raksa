@@ -1,36 +1,90 @@
-/* RAKSA: cache publik Paspor Siaga saja. Tidak menyimpan API, QR, PII, tile, POST. */
-const PREFIX='raksa-passport-shell-v1-', META='raksa-passport-shell-meta-v1', POINTER='/__raksa_passport_cache_pointer__', SHELL='/paspor-siaga';
-const origin=self.location.origin;
-self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-function publicAsset(path){return typeof path==='string'&&/^assets\/[A-Za-z0-9_.-]+\.(?:js|css|woff2?|png|svg|webp)$/.test(path);}
-function absolute(path){return new URL(path,origin).href;}
-async function activeCache(){const meta=await caches.open(META),r=await meta.match(absolute(POINTER));if(!r)return null;const name=await r.text();return name.startsWith(PREFIX)&&await caches.has(name)?caches.open(name):null;}
-async function fetchPublic(path){const r=await fetch(absolute(path),{cache:'no-store',credentials:'omit',redirect:'error'});if(!r.ok||r.type!=='basic'||r.headers.has('Content-Range'))throw Error('Aset publik gagal');return r;}
-function manifestAssets(m){
- const files=new Set(),visited=new Set();
- function walk(key,dynamic=false){const token=key+'|'+dynamic;if(visited.has(token))return;visited.add(token);const x=m[key];if(!x||!publicAsset(x.file))throw Error('Manifest tidak valid');files.add('/build/'+x.file);for(const f of [...(x.css||[]),...(x.assets||[])]){if(!publicAsset(f))throw Error('Aset manifest tidak valid');files.add('/build/'+f);}for(const child of x.imports||[])walk(child,dynamic);if(dynamic)for(const child of x.dynamicImports||[])walk(child,true);}
- walk('resources/js/app.js');walk('resources/css/app.css');walk('resources/js/passport/index.js',true);
- return [...files];
+/*
+ * RAKSA tanpa internet: Panduan dan Siaga keluarga tetap terbuka.
+ * Tidak menyimpan respons API, petak peta, QR, atau data pribadi. Data keluarga ada di IndexedDB.
+ */
+const CACHE = 'raksa-offline-v2-', META = 'raksa-offline-meta', POINTER = '/__raksa_cache_pointer__';
+const PAGES = { '/edukasi': 'data-raksa-education', '/paspor-siaga': 'data-raksa-passport' };
+const MODULES = ['resources/js/passport/index.js', 'resources/js/education/index.js'];
+const IMAGES = [
+    '/images/brand/logo-raksa.webp', '/images/brand/logo-raksa.png',
+    ...['gempa-lindung', 'tsunami-tinggi', 'erupsi-masker', 'lahar-sungai', 'longsor-lereng', 'tas-siaga'].map(name => `/images/education/edu-${name}.webp`),
+];
+const ASSET = /^assets\/[A-Za-z0-9_.-]+\.(?:js|css|woff2?|png|svg|webp)$/;
+const origin = self.location.origin, absolute = path => new URL(path, origin).href;
+
+const NOT_SAVED = `<!DOCTYPE html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tidak ada internet | RAKSA</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:1rem;padding:1.5rem;background:#07395A;color:#F3FAFE;font:1.125rem/1.5 system-ui,sans-serif}h1{margin:0;font-size:1.75rem}p{margin:0;max-width:34ch}a{display:block;padding:.875rem 1.25rem;border-radius:99rem;background:#fff;color:#07395A;font-weight:700;text-align:center;text-decoration:none}a[href^=tel]{color:#A3123A}</style>
+<h1>Tidak ada internet</h1><p>Peta dan laporan terbaru butuh sambungan. Yang ini tetap bisa dibuka:</p><a href="/edukasi">Panduan saat bencana</a><a href="/paspor-siaga">Siaga keluarga</a><a href="tel:112">Telepon 112</a></html>`;
+
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+
+async function activeCache() {
+    const pointer = await (await caches.open(META)).match(absolute(POINTER)), name = await pointer?.text();
+    return name?.startsWith(CACHE) && await caches.has(name) ? caches.open(name) : null;
 }
-async function warm(){
- const manifest=await (await fetchPublic('/build/manifest.json')).json();const files=manifestAssets(manifest);
- const shell=await fetchPublic(SHELL);const html=await shell.clone().text();
- if(!shell.headers.get('Content-Type')?.includes('text/html')||!html.includes('data-raksa-passport')||!html.includes('/build/'+manifest['resources/js/app.js'].file)||!html.includes('/build/'+manifest['resources/css/app.css'].file))throw Error('Shell tidak sesuai dengan manifest build');
- const cacheName=PREFIX+Date.now()+'-'+Math.random().toString(36).slice(2);const cache=await caches.open(cacheName);
- try{
-   // Aset yang diperlukan wajib sukses. Cache baru dipublikasikan setelah seluruhnya siap.
-   for(const f of files){const r=await fetchPublic(f);await cache.put(absolute(f),r);}
-   for(const f of ['/images/brand/logo-raksa.webp','/images/brand/logo-raksa.png','/images/patterns/batik-kawung-raksa.svg']){try{await cache.put(absolute(f),await fetchPublic(f));}catch{/* Dekorasi tidak wajib untuk akses formulir. */}}
-   await cache.put(absolute(SHELL),shell);const meta=await caches.open(META);await meta.put(absolute(POINTER),new Response(cacheName));
- }catch(e){await caches.delete(cacheName);throw e;}
- for(const name of await caches.keys())if(name.startsWith(PREFIX)&&name!==cacheName)await caches.delete(name);
+
+async function fetchPublic(path) {
+    const response = await fetch(absolute(path), { cache: 'no-store', credentials: 'omit', redirect: 'error' });
+    if (!response.ok || response.type !== 'basic') throw new Error(`Gagal mengambil ${path}`);
+    return response;
 }
-let pending=Promise.resolve();
-self.addEventListener('message',e=>{if(e.data?.type!=='RAKSA_PASSPORT_WARM'||!e.ports[0]||!e.source?.url)return;const u=new URL(e.source.url);if(u.origin!==origin||u.pathname!==SHELL)return;const port=e.ports[0];const task=pending.then(warm);pending=task.catch(()=>{});e.waitUntil(task.then(()=>port.postMessage({ok:true}),()=>port.postMessage({ok:false})));});
-self.addEventListener('fetch',e=>{
- const req=e.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==origin)return;
- if(req.mode==='navigate'&&u.pathname===SHELL&&!u.search){e.respondWith((async()=>{try{return await fetch(req);}catch{const cache=await activeCache(),stored=await cache?.match(absolute(SHELL));return stored||new Response('Paspor Siaga belum disiapkan untuk akses offline. Sambungkan perangkat ke internet.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}})());return;}
- if(u.search||(!/^\/build\/assets\/[A-Za-z0-9_.-]+\.(?:js|css|woff2?|png|svg|webp)$/.test(u.pathname)&&!/^\/images\/(?:brand|patterns)\/[A-Za-z0-9_.-]+$/.test(u.pathname)))return;
- e.respondWith((async()=>{try{return await fetch(req);}catch{const cache=await activeCache(),stored=await cache?.match(req.url);return stored||Response.error();}})());
+
+/** Semua berkas yang diperlukan satu entri Vite, termasuk impor yang dimuat belakangan bila `deep`. */
+function assetsOf(manifest, entries) {
+    const files = new Set(), seen = new Set();
+    const walk = (key, deep) => {
+        if (seen.has(`${key}|${deep}`)) return;
+        seen.add(`${key}|${deep}`);
+        const entry = manifest[key];
+        for (const file of [entry.file, ...(entry.css ?? []), ...(entry.assets ?? [])]) {
+            if (!ASSET.test(file)) throw new Error('Manifest tidak valid');
+            files.add(`/build/${file}`);
+        }
+        for (const child of entry.imports ?? []) walk(child, deep);
+        if (deep) for (const child of entry.dynamicImports ?? []) walk(child, true);
+    };
+    for (const [key, deep] of entries) walk(key, deep);
+    return [...files];
+}
+
+// Cache baru baru dipakai setelah semua berkas wajib lengkap.
+async function warm() {
+    const manifest = await (await fetchPublic('/build/manifest.json')).json();
+    const files = assetsOf(manifest, [['resources/js/app.js', false], ['resources/css/app.css', false], ...MODULES.map(key => [key, true])]);
+    const name = `${CACHE}${Date.now()}`, cache = await caches.open(name);
+    try {
+        for (const [path, marker] of Object.entries(PAGES)) {
+            const page = await fetchPublic(path), html = await page.clone().text();
+            if (!html.includes(marker) || !html.includes(manifest['resources/js/app.js'].file)) throw new Error('Halaman tidak cocok dengan hasil build');
+            await cache.put(absolute(path), page);
+        }
+        await Promise.all(files.map(async file => cache.put(absolute(file), await fetchPublic(file))));
+        await Promise.allSettled(IMAGES.map(async file => cache.put(absolute(file), await fetchPublic(file))));
+        await (await caches.open(META)).put(absolute(POINTER), new Response(name));
+    } catch (error) {
+        await caches.delete(name);
+        throw error;
+    }
+    for (const old of await caches.keys()) if (old.startsWith('raksa-') && old !== name && old !== META) await caches.delete(old);
+}
+
+let pending = Promise.resolve();
+self.addEventListener('message', event => {
+    const port = event.ports[0];
+    if (event.data?.type !== 'RAKSA_WARM' || !port) return;
+    const task = pending.then(warm);
+    pending = task.catch(() => {});
+    event.waitUntil(task.then(() => port.postMessage({ ok: true }), () => port.postMessage({ ok: false })));
+});
+
+self.addEventListener('fetch', event => {
+    const { request } = event, url = new URL(request.url);
+    if (request.method !== 'GET' || url.origin !== origin) return;
+    const page = request.mode === 'navigate';
+    if (!page && !url.pathname.startsWith('/build/assets/') && !IMAGES.includes(url.pathname)) return;
+    event.respondWith(fetch(request).catch(async () => {
+        const stored = await (await activeCache())?.match(absolute(url.pathname));
+        return stored ?? (page ? new Response(NOT_SAVED, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }) : Response.error());
+    }));
 });
