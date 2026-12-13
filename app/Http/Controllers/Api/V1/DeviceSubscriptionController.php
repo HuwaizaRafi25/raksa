@@ -113,6 +113,7 @@ class DeviceSubscriptionController extends Controller
         $alerts = AlertDispatch::query()
             ->where('device_uuid', $uuid)
             ->where('dispatched_at', '>=', now()->subHours(2))
+            ->where('payload->domain', '!=', 'test')
             ->whereNotNull('payload')
             ->orderByDesc('dispatched_at')
             ->limit(20)
