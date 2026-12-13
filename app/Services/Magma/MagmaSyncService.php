@@ -530,7 +530,7 @@ class MagmaSyncService
                 ]
             );
 
-            if ($event->wasRecentlyCreated) {
+            if ($event->wasRecentlyCreated || $this->becameTsunami($event)) {
                 $newIds[] = (string) $event->id;
             }
             $count++;
@@ -580,7 +580,14 @@ class MagmaSyncService
         $newIds = [];
         $baseTews = rtrim((string) config('raksa.external.bmkg_tews_base'), '/');
 
+        // Tiga umpan memuat gempa yang sama dengan kolom berbeda (umpan "dirasakan" tanpa Potensi), jadi digabung dulu.
+        $merged = [];
         foreach ($rawQuakes as $q) {
+            $key = ($q['DateTime'] ?? '') . '|' . ($q['Coordinates'] ?? '');
+            $merged[$key] = [...($merged[$key] ?? []), ...$q];
+        }
+
+        foreach ($merged as $q) {
             $dateTimeIso = (string) ($q['DateTime'] ?? '');
             $coordsRaw = (string) ($q['Coordinates'] ?? '');
             if ($dateTimeIso === '' || $coordsRaw === '') {
@@ -596,13 +603,16 @@ class MagmaSyncService
                 continue;
             }
 
+            $externalId = 'bmkg-' . md5($dateTimeIso . '|' . $coordsRaw);
+            // Kolom yang tidak ada di umpan kali ini diambil dari catatan sebelumnya.
+            $q += HazardEvent::anyOrigin()->where('domain', 'earthquake_bmkg')->where('external_id', $externalId)->first()?->raw_payload ?? [];
+
             $mag = isset($q['Magnitude']) ? (float) $q['Magnitude'] : null;
             $depth = isset($q['Kedalaman']) ? (float) preg_replace('/[^0-9.]/', '', (string) $q['Kedalaman']) : null;
             $potensi = (string) ($q['Potensi'] ?? '');
             $isTsunami = str_contains(mb_strtolower($potensi), 'berpotensi tsunami')
                 && ! str_contains(mb_strtolower($potensi), 'tidak berpotensi tsunami');
 
-            $externalId = 'bmkg-' . md5($dateTimeIso . '|' . $coordsRaw);
             $wilayah = (string) ($q['Wilayah'] ?? 'Wilayah Indonesia');
             $shakemap = ! empty($q['Shakemap']) ? "{$baseTews}/{$q['Shakemap']}" : null;
 
@@ -643,13 +653,18 @@ class MagmaSyncService
                 ]
             );
 
-            if ($event->wasRecentlyCreated) {
+            if ($event->wasRecentlyCreated || $this->becameTsunami($event)) {
                 $newIds[] = (string) $event->id;
             }
             $count++;
         }
 
         return ['synced' => $count, 'newly_created_ids' => $newIds, 'ok' => true];
+    }
+
+    private function becameTsunami(HazardEvent $event): bool
+    {
+        return $event->tsunami_potential && $event->wasChanged('tsunami_potential');
     }
 
     /**

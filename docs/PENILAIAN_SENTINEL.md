@@ -103,20 +103,18 @@ Temuan lain yang mudah luput:
 
 ## Celah di server (bukan tugas agent Android)
 
-Ditemukan saat menelusuri jalur alarm. Aplikasi yang sempurna pun tidak akan berbunyi untuk kasus ini.
+Ditemukan saat menelusuri jalur alarm. SV1 sampai SV7 **sudah diperbaiki** pada 13 Desember (diuji dengan tes otomatis, belum di server produksi). SV8 masih terbuka.
 
-| Kode | Celah | Tempat | Berat |
-|---|---|---|---|
-| SV1 | Gempa yang statusnya **berubah menjadi berpotensi tsunami** setelah tercatat tidak mengirim alarm baru. Hanya baris baru yang diperiksa | `MagmaSyncService::syncEarthquakeBmkg`, `AlertMatcherService` | Kritis |
-| SV2 | **Kenaikan tingkat gunung** (misalnya ke Level IV Awas) tanpa laporan erupsi atau VONA tidak mengirim alarm | `AlertMatcherService` hanya membaca erupsi, VONA, gempa | Kritis |
-| SV3 | Gempa yang sama dari BMKG dan PVMBG dianggap dua kejadian. Koreksi koordinat BMKG juga membuat kejadian baru, jadi sirine bisa berbunyi dua kali | Sidik jari memakai domain dan koordinat | Sedang |
-| SV4 | Langkah untuk gempa dimulai dari "merunduk, berlindung", padahal data dicek tiap 2 menit sehingga guncangan sudah lewat | `matchEarthquakeEvent` | Tinggi |
-| SV5 | Langkah erupsi tidak menyebut "keluar dari radius", padahal rapor web sudah menaruhnya di urutan pertama | `matchVolcanoEvent` | Tinggi |
-| SV6 | Tidak ada cara mengirim alarm percobaan ke satu perangkat | Belum ada | Sedang |
-| SV7 | Peringatan terlewat hanya disimpan 30 menit | `recentAlerts` | Sedang |
-| SV8 | Kanal siaran masih publik. Siapa pun yang tahu ID perangkat bisa mendengar | `CriticalAlertEvent` | Sedang |
-
-Ambang dan langkah keselamatan sebaiknya disetujui pemilik proyek, dan bila sempat, ahli.
+| Kode | Celah | Keadaan |
+|---|---|---|
+| SV1 | Gempa yang belakangan dinyatakan berpotensi tsunami tidak mengirim alarm baru. Umpan BMKG "dirasakan" juga bisa menghapus status tsunami | Diperbaiki |
+| SV2 | Kenaikan ke Level III/IV tanpa laporan erupsi atau VONA tidak mengirim alarm | Diperbaiki (`volcano_status`) |
+| SV3 | Gempa yang sama dari dua lembaga membunyikan sirine dua kali | Diperbaiki: selisih 2 menit dan kekuatan 0,5 dianggap satu |
+| SV4 | Langkah gempa dimulai dari "merunduk" padahal guncangan sudah lewat | Diperbaiki, mengikuti panduan BMKG dan BNPB |
+| SV5 | Langkah erupsi tidak menyebut keluar dari radius | Diperbaiki |
+| SV6 | Tidak ada cara mengirim alarm percobaan | Diperbaiki: `php artisan raksa:test-alert` |
+| SV7 | Peringatan terlewat hanya disimpan 30 menit | Diperbaiki: 2 jam |
+| SV8 | Kanal siaran masih publik. Siapa pun yang tahu ID perangkat bisa mendengar | Belum. Perlu perubahan serentak di server dan aplikasi |
 
 ## Batas jujur untuk presentasi
 

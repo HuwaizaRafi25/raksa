@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Volcano;
 use App\Services\Alerts\AlertMatcherService;
 use App\Services\Magma\MagmaSyncService;
 use Illuminate\Console\Command;
@@ -25,6 +26,7 @@ class MagmaSyncCommand extends Command
 
         $pages = max(1, min(10, (int) $this->option('pages')));
         $newEventIds = [];
+        $previousLevels = Volcano::query()->pluck('activity_level', 'code')->all();
 
         foreach ($targets as $target) {
             $result = match ($target) {
@@ -59,6 +61,11 @@ class MagmaSyncCommand extends Command
         if ($newEventIds !== []) {
             $sent = $alertMatcher->evaluateHazardEventsByIds(array_values(array_unique($newEventIds)));
             $this->info("[ALERT] {$sent} alarm kritis dikirimkan ke perangkat terdampak.");
+        }
+
+        $raised = $alertMatcher->evaluateLevelRises($previousLevels);
+        if ($raised > 0) {
+            $this->info("[ALERT] {$raised} alarm kenaikan status gunung dikirimkan.");
         }
 
         return self::SUCCESS;

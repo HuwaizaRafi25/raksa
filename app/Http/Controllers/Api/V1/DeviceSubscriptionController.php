@@ -92,7 +92,7 @@ class DeviceSubscriptionController extends Controller
 
     /**
      * GET /api/v1/raksa/devices/{device_uuid}/recent-alerts
-     * Kesepakatan Baru #2: mengembalikan array payload alarm 30 menit terakhir
+     * Kesepakatan Baru #2: mengembalikan array payload alarm 2 jam terakhir
      * yang strukturnya sama persis dengan event Reverb `raksa.alert.critical`.
      */
     public function recentAlerts(Request $request, string $deviceUuid): JsonResponse
@@ -112,7 +112,7 @@ class DeviceSubscriptionController extends Controller
 
         $alerts = AlertDispatch::query()
             ->where('device_uuid', $uuid)
-            ->where('dispatched_at', '>=', now()->subMinutes(30))
+            ->where('dispatched_at', '>=', now()->subHours(2))
             ->whereNotNull('payload')
             ->orderByDesc('dispatched_at')
             ->limit(20)
@@ -124,7 +124,7 @@ class DeviceSubscriptionController extends Controller
 
         return response()->json([
             'device_uuid' => $uuid,
-            'window_minutes' => 30,
+            'window_minutes' => 120,
             'alerts' => $alerts,
         ]);
     }

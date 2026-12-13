@@ -42,7 +42,7 @@ Balasan: `subscribed`, `channel`, `watch_points_count`, `updated_at`, dan `acces
 ### Peringatan terlewat: `GET /devices/{uuid}/recent-alerts`
 
 ```json
-{ "device_uuid": "uuid", "window_minutes": 30, "alerts": [ { "fingerprint": "..." } ] }
+{ "device_uuid": "uuid", "window_minutes": 120, "alerts": [ { "fingerprint": "..." } ] }
 ```
 
 Kuncinya **`alerts`**. Isi tiap butir sama dengan siaran langsung.
@@ -57,7 +57,7 @@ Kanal `raksa.device.{uuid}`. Nama event selalu `raksa.alert.critical`, **untuk s
 | `WARNING` | Laporan erupsi lain di sekitar tempat | Notifikasi bersuara biasa |
 | `ADVISORY` | Hitungan hujan-lereng RAKSA, **bukan status resmi** | Notifikasi tenang, tertulis "Perkiraan RAKSA" |
 
-Isi: `fingerprint`, `severity`, `domain` (`volcano_ven`, `volcano_vona`, `earthquake_magma`, `earthquake_bmkg`, `rain_slope`), `title`, `official_status`, `official_source`, `official_published_at`, `disclaimer`, `matched_slots`, `distance_km`, `in_ash_sector`, `ash_eta_minutes`, `actions_3_steps`, `map_url`. Nilai `domain` atau `severity` yang tidak dikenal diperlakukan sebagai `WARNING`, jangan dibuang.
+Isi: `fingerprint`, `severity`, `domain` (`volcano_ven`, `volcano_vona`, `volcano_status` untuk kenaikan tingkat gunung, `earthquake_magma`, `earthquake_bmkg`, `rain_slope`, `test` untuk latihan), `title`, `official_status`, `official_source`, `official_published_at`, `disclaimer`, `matched_slots`, `distance_km`, `in_ash_sector`, `ash_eta_minutes`, `actions_3_steps`, `map_url`. Peringatan gempa juga membawa `magnitude` dan `tsunami_potential`. `official_published_at` boleh `null`. `domain` yang tidak dikenal tetap mengikuti `severity`-nya. `severity` yang tidak dikenal diperlakukan sebagai `WARNING`. Jangan dibuang. Domain `test` tidak masuk riwayat.
 
 ### Rapor tempat: `GET /audit-location?lat=&lon=` atau `?adm4=`
 
@@ -181,7 +181,7 @@ Perbaiki `util/DeviceReadinessHelper.kt`: pakai `areNotificationsEnabled()`, per
 **1.16 Tanda untuk yang tidak mendengar.** Selama `CRITICAL`, getar terus berulang, layar berganti terang-gelap perlahan (di bawah 3 kali per detik), dan lampu kilat berkedip bila pengguna menyalakannya di pengaturan.
 *Selesai bila:* alarm bisa dikenali dengan suara dimatikan.
 
-**1.17 Gempa yang sama jangan dua kali.** Gempa bisa datang dari BMKG dan PVMBG dengan `fingerprint` berbeda. Bila dua alarm berdomain gempa punya `official_published_at` berselisih paling lama 2 menit, gabungkan ke satu alarm tanpa sirine baru, **kecuali** yang kedua menyebut berpotensi tsunami.
+**1.17 Gempa yang sama jangan dua kali.** Server sudah menahan sebagian besar gempa kembar; ini lapis kedua. Bila dua alarm berdomain gempa punya `official_published_at` berselisih paling lama 2 menit, gabungkan ke satu alarm tanpa sirine baru, **kecuali** yang kedua menyebut berpotensi tsunami.
 *Selesai bila:* dua contoh gempa kembar membunyikan satu sirine, dan versi tsunami tetap membunyikan sirine.
 
 **1.18 [TANYA] Sirine berulang dari gunung yang sama.** Gunung Level III yang sering erupsi bisa membunyikan sirine berkali-kali semalam. Usulan: setelah pengguna mematikan sirine, laporan berikutnya dari gunung yang sama dalam 3 jam menjadi notifikasi bersuara tanpa sirine, kecuali `official_status` berubah atau VONA merah baru. **Jangan dikerjakan sebelum pemilik proyek menyetujui angkanya.**
@@ -341,7 +341,7 @@ Isi sendiri setelah dijalankan. Tulis merek, versi Android, dan hasil nyatanya. 
 
 Nomor 1, 3, 8, 9, 10, dan 12 paling penting. Utamakan satu HP Xiaomi, Oppo, atau Vivo, karena merek itu paling sering mematikan aplikasi latar belakang.
 
-Untuk mengirim alarm uji dari server, pakai **server lokal** dan broadcast contoh bertuliskan LATIHAN. Jangan mengirim peringatan palsu lewat server produksi.
+Untuk mengirim alarm uji, jalankan di server: `php artisan raksa:test-alert {device_uuid} --severity=CRITICAL`. Isinya bertulisan LATIHAN dan hanya sampai ke satu perangkat terdaftar. Perlu Reverb hidup.
 
 # Bila waktu terbatas
 
