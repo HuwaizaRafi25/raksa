@@ -326,7 +326,8 @@ class LocationAuditController extends Controller
             'title' => $nearest->title,
             'magnitude' => $nearest->metric_primary !== null ? (float) $nearest->metric_primary : null,
             'depth_km' => $depth,
-            'tsunami_potential' => (bool) $nearest->tsunami_potential,
+            // null, bukan false: aplikasi Android yang terpasang membaca teks "false" sebagai berpotensi tsunami.
+            'tsunami_potential' => $nearest->tsunami_potential ? true : null,
             'surface_distance_km' => $arrival['surface_distance_km'],
             'hypocenter_km' => $arrival['hypocenter_km'],
             'sp_lead_time_sec' => $arrival['sp_lead_time_sec'],
