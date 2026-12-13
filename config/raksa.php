@@ -44,7 +44,7 @@ return [
         'api_url' => env('LLM_API_URL'),
         'api_key' => env('LLM_API_KEY'),
         'model' => env('LLM_MODEL'),
-        'timeout_seconds' => 5,
+        'timeout_seconds' => (int) env('LLM_TIMEOUT', 5),
     ],
 
     'attribution' => [

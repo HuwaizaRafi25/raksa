@@ -26,7 +26,8 @@ class QuestionAnswerer
     private const QUAKES = ['earthquake_bmkg', 'earthquake_magma'];
 
     public function __construct(
-        private readonly EventPresenter $presenter
+        private readonly EventPresenter $presenter,
+        private readonly VolcanoFacts $facts
     ) {}
 
     /**
@@ -37,6 +38,10 @@ class QuestionAnswerer
     {
         if ($q['intent'] === 'ramalan') {
             return [];
+        }
+        // "bedanya siaga sama waspada": dua tingkat dijelaskan bersebelahan.
+        if ($q['intent'] === 'arti' && preg_match_all('/\b(normal|waspada|siaga|awas)\b/u', $q['text'], $names) > 1) {
+            return array_values(array_filter(array_map(fn (string $name): ?array => $this->meaning($name), array_slice(array_unique($names[1]), 0, 2))));
         }
         if ($q['intent'] === 'arti' && ($meaning = $this->meaning($q['text'])) !== null) {
             return [$meaning];
@@ -97,7 +102,9 @@ class QuestionAnswerer
         return [
             'title' => "Gunung {$v->name}" . ($level !== null ? ': tingkat ' . ['', 'I', 'II', 'III', 'IV'][$level] . ' ' . self::LEVELS[$level] : ''),
             'text' => implode(' ', $sentences), 'tone' => $level >= 3 ? 'alert' : 'info', 'level' => $level,
-            'points' => array_slice($recommendations, 0, 2),
+            'points' => preg_match('/\b(koordinat\w*|letak\w*|lokasi\w*|dimana|di mana|mdpl|ketinggian\w*|tinggi gunung|tingginya)\b/u', $q['text']) === 1
+                ? collect($this->facts->identity($v))->map(static fn (string $value, string $label): string => "{$label}: {$value}")->values()->all()
+                : array_slice($recommendations, 0, 2),
             'reports' => $this->present($eruptions->take(3)),
             'links' => ["Semua tentang Gunung {$v->name}" => route('gunung-api.show', $v->code), 'Lihat di peta' => route('home', ['focus' => $v->code]), 'Simulasi abu' => route('simulasi', ['jenis' => 'abu', 'gunung' => $v->code])],
         ];

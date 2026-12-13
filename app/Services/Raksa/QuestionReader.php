@@ -46,10 +46,13 @@ class QuestionReader
 
     private const LEVELS = ['normal' => 1, 'waspada' => 2, 'siaga' => 3, 'awas' => 4];
 
-    /** @return Reading */
-    public function read(string $question): array
+    /**
+     * @param  array{volcano?: ?string, topic?: ?string}  $context  Yang dibahas pada pertanyaan sebelumnya.
+     * @return Reading
+     */
+    public function read(string $question, array $context = []): array
     {
-        $reading = $this->byRules($question);
+        $reading = $this->followUp($this->byRules($question), $context);
 
         // Model bahasa hanya diminta bila aturan belum menangkap maksudnya, dan hasilnya tetap diperiksa di sini.
         return $this->isClear($reading) ? $reading : ($this->byModel($question, $reading) ?? $reading);
@@ -80,14 +83,14 @@ class QuestionReader
         $asks = $asks || ($topic === null && $volcanoes->isNotEmpty() && preg_match('/\b(awas|siaga|waspada|normal|naik|turun)\b/u', $text) !== 1 && count(explode(' ', $text)) <= 3);
         $intent = match (true) {
             $has('gempa|tsunami') && $has('akan|bakal|diprediksi|prediksi|diramalkan|ramalan|besok|lusa|nanti malam|kapan ada|kapan terjadi') => 'ramalan',
-            $has('apa itu|itu apa|apa sih|apa arti|arti|artinya|maksud|maksudnya|kepanjangan|apa bedanya|jelaskan') => 'arti',
+            $has('apa itu|itu apa|apa sih|apa arti|arti|artinya|maksud|maksudnya|kepanjangan|bedanya|beda|perbedaan|jelaskan') => 'arti',
             $has('harus apa|harus ngapain|apa yang harus|ngapain|cara|tips|persiapan|langkah|tindakan|menyelamatkan diri|evakuasi') => 'panduan',
             $has('boleh|mendaki|jarak aman|radius|berapa jauh|wisata|liburan|berkunjung') => 'boleh',
             $has('berapa kali|berapa banyak|jumlah|berapa gempa|berapa letusan|berapa gunung|ada berapa') => 'jumlah',
             $has('terkuat') => 'terkuat',
             $has('apa saja|daftar|gunung apa|gunung mana|mana yang|yang lagi|yang sedang') => 'daftar',
             $has('terbaru|ada gempa|kapan') => 'terbaru',
-            $has('status|aman|bahaya|berbahaya|level|bagaimana|apakah|sekarang') => 'keadaan',
+            $has('status|aman|bahaya|berbahaya|level|bagaimana|apakah|sekarang|dimana|di mana|letaknya|lokasinya|koordinat|koordinatnya|ketinggian|ketinggiannya|tingginya') => 'keadaan',
             default => null,
         };
 
@@ -102,6 +105,39 @@ class QuestionReader
             'text' => $text, 'intent' => $intent, 'topic' => $topic, 'volcanoes' => $volcanoes, 'place' => $volcanoes->isEmpty() ? $this->findPlace($text) : null,
             'level' => $level, 'hours' => $this->window($text), 'asks' => $asks, 'engine' => 'aturan',
         ];
+    }
+
+    /**
+     * Pertanyaan lanjutan ("berapa radiusnya?", "kalau di Palu?") meminjam gunung atau jenis kejadian yang baru dibahas.
+     *
+     * @param  Reading  $reading
+     * @param  array{volcano?: ?string, topic?: ?string}  $context
+     * @return Reading
+     */
+    private function followUp(array $reading, array $context): array
+    {
+        $topic = isset(self::TOPICS[$context['topic'] ?? '']) ? $context['topic'] : null;
+        $about = $reading['topic'] ?? $topic ?? (isset($context['volcano']) ? 'letusan' : null);
+        if ($reading['volcanoes']->isNotEmpty() || $reading['level'] !== null || in_array($reading['intent'], ['ramalan', 'arti'], true)) {
+            return $reading;
+        }
+        if ($reading['intent'] === 'panduan') {
+            return [...$reading, 'topic' => $about];
+        }
+        if ($reading['place'] !== null) {
+            return $reading['topic'] === null && $topic !== null && preg_match('/^(kalau|kalo|klo|terus|trus|di)\b/u', $reading['text']) === 1 ? [...$reading, 'topic' => $topic, 'asks' => true] : $reading;
+        }
+        if ($reading['intent'] === null && $reading['topic'] === null) {
+            return $reading;
+        }
+        // "gunung apa yang meletus" menanyakan semua gunung, bukan gunung yang tadi.
+        if (in_array($reading['topic'], [null, 'letusan'], true) && isset($context['volcano']) && preg_match('/\bgunung\b/u', $reading['text']) !== 1) {
+            $volcano = Volcano::query()->whereKey(strtoupper($context['volcano']))->get();
+
+            return $volcano->isEmpty() ? $reading : [...$reading, 'volcanoes' => $volcano, 'intent' => $reading['intent'] ?? 'keadaan', 'asks' => true];
+        }
+
+        return $reading['topic'] === null && $topic !== null && $reading['intent'] !== null ? [...$reading, 'topic' => $topic, 'asks' => true] : $reading;
     }
 
     /** @param Reading $reading */
@@ -211,7 +247,8 @@ class QuestionReader
     private function byModel(string $question, array $reading): ?array
     {
         ['api_url' => $url, 'api_key' => $key, 'model' => $model, 'timeout_seconds' => $timeout] = config('raksa.llm');
-        if (! $url || ! $key || ! $model) {
+        // Model di komputer sendiri (Ollama, llama.cpp) tidak memakai kunci.
+        if (! $url || ! $model) {
             return null;
         }
 
@@ -224,8 +261,8 @@ class QuestionReader
                 . 'Balas hanya JSON: {"intent": salah satu dari [' . implode(', ', self::INTENTS) . '] atau null, "topic": salah satu dari [letusan, gempa, tsunami, gerakan-tanah] atau null, '
                 . '"volcano": nama gunung api tanpa kata "gunung" atau null, "place": nama kota atau null, "level": 1 sampai 4 atau null, "hours": rentang waktu dalam jam atau null}.';
             try {
-                $content = Http::timeout($timeout)->acceptJson()->withToken($key)
-                    ->post($url, ['model' => $model, 'temperature' => 0, 'messages' => [['role' => 'system', 'content' => $prompt], ['role' => 'user', 'content' => $safe]]])
+                $content = Http::timeout($timeout)->acceptJson()->when($key, fn ($http) => $http->withToken($key))
+                    ->post($url, ['model' => $model, 'temperature' => 0, 'response_format' => ['type' => 'json_object'], 'messages' => [['role' => 'system', 'content' => $prompt], ['role' => 'user', 'content' => $safe]]])
                     ->json('choices.0.message.content');
             } catch (ConnectionException) {
                 return null;

@@ -39,6 +39,7 @@
         @endforeach
     </nav>
     <x-raksa.finder />
+    <x-raksa.chat />
     @stack('scripts')
 </body>
 </html>

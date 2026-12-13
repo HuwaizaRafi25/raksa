@@ -106,7 +106,7 @@ class GroundedExplainerService
         $model = trim((string) config('raksa.llm.model', ''));
         $timeout = (int) config('raksa.llm.timeout_seconds', 5);
 
-        if ($apiUrl === '' || $apiKey === '' || $model === '') {
+        if ($apiUrl === '' || $model === '') {
             return null;
         }
 
@@ -126,7 +126,7 @@ class GroundedExplainerService
         try {
             $response = Http::timeout(max(2, min(10, $timeout)))
                 ->acceptJson()
-                ->withToken($apiKey)
+                ->when($apiKey !== '', fn ($http) => $http->withToken($apiKey))
                 ->post($apiUrl, [
                     'model' => $model,
                     'temperature' => 0.1,

@@ -2,6 +2,7 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import { enhanceAll } from './ui/combobox.js';
 import { mountFinder } from './ui/finder.js';
+import { mountChat } from './ui/chat.js';
 
 // Pilihan tampilan saja. Data keluarga disimpan terpisah di perangkat (IndexedDB).
 const STORAGE_KEY = 'raksa.ui.preferences.v2';
@@ -49,7 +50,9 @@ levelFilter?.addEventListener('click', ({ target }) => {
 });
 
 enhanceAll();
-mountFinder(document.querySelector('[data-finder]'));
+mountFinder(document.querySelector('[data-finder]'), mountChat(document.querySelector('[data-chat]')));
+// Di ponsel, tab yang sedang dibuka digeser ke tengah.
+document.querySelector('.subnav-wide [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
 // Setiap halaman hanya mengunduh modulnya sendiri.
 const MODULES = [

@@ -1,9 +1,11 @@
 import { el, request } from '../dashboard/api.js';
 
+/** Kalimat tanya, bukan nama tempat. */
+export const isQuestion = text => /\?|\b(apa|apakah|kapan|kenapa|gimana|bagaimana|berapa|benar|bahaya|aman|boleh|harus)\b/i.test(text);
 const plain = text => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Cari apa saja dari halaman mana saja: gunung, desa, menu, atau bertanya. Dibuka dengan Ctrl K atau tombol di kepala halaman. */
-export function mountFinder(dialog) {
+export function mountFinder(dialog, ask) {
     const input = dialog.querySelector('input'), list = dialog.querySelector('[role="listbox"]'), status = dialog.querySelector('[role="status"]');
     const menus = JSON.parse(dialog.querySelector('script').textContent);
     let volcanoes = null, villages = [], timer = null, ctl = null, rows = [], active = 0;
@@ -18,7 +20,11 @@ export function mountFinder(dialog) {
         if (villages.length) groups.push(['Cek kerawanan desa', villages.map(v => row(v.village_name, `${v.district_name}, ${v.regency_name}, ${v.province_name}`, `/?desa=${v.adm4_code}&nama=${encodeURIComponent(`${v.village_name}, ${v.district_name}`)}`))]);
         const pages = menus.filter(item => !query || has(`${item.title} ${item.note} ${item.words}`));
         if (pages.length) groups.push([query ? 'Menu' : 'Mau apa hari ini?', pages.map(item => row(item.title, item.note, item.href))]);
-        if (raw.length >= 3) groups.push(['Tanya RAKSA', [row(`“${raw}”`, 'Dijawab dari laporan resmi terbaru', `/cek-fakta?kabar=${encodeURIComponent(raw)}#hasil`)]]);
+        // Kalimat tanya langsung menaruh "Tanya RAKSA" di atas. Tanpa JavaScript percakapan, tautannya tetap membuka Cek kabar.
+        const chat = raw.length >= 3
+            ? { ...row(`“${raw}”`, 'Dijawab dari laporan resmi terbaru', `/cek-fakta?kabar=${encodeURIComponent(raw)}#hasil`), ask: raw }
+            : { ...row('Tanya RAKSA', 'Percakapan singkat, dijawab dari laporan resmi', '/cek-fakta'), ask: '' };
+        groups[isQuestion(raw) || !raw ? 'unshift' : 'push']([raw ? 'Tanya RAKSA' : 'Bertanya', [chat]]);
         return groups;
     }
     function mark(index) {
@@ -33,6 +39,7 @@ export function mountFinder(dialog) {
             return [heading, ...items.map(item => {
                 const node = el('li', undefined, 'finder-row'), link = el('a'); node.id = `cari-${rows.length}`; node.setAttribute('role', 'option'); node.setAttribute('aria-selected', 'false');
                 link.href = item.href; link.tabIndex = -1; link.append(el('strong', item.title), el('span', item.note)); node.append(link); rows.push(node);
+                if (item.ask !== undefined) link.addEventListener('click', event => { event.preventDefault(); dialog.close(); ask(item.ask); });
                 const index = rows.length - 1; node.addEventListener('pointermove', () => { if (active !== index) mark(index); });
                 return node;
             })];
@@ -43,7 +50,7 @@ export function mountFinder(dialog) {
     async function findVillages() {
         const q = input.value.trim();
         ctl?.abort();
-        if (q.length < 3 || /\?|\b(apa|kapan|apakah|benar|bahaya|aman)\b/i.test(q)) { if (villages.length) { villages = []; paint(); } return; }
+        if (q.length < 3 || isQuestion(q)) { if (villages.length) { villages = []; paint(); } return; }
         ctl = new AbortController();
         try { const { data } = await request('villages', { params: { q }, signal: ctl.signal, withFreshness: false }); villages = (data.items ?? []).slice(0, 5); paint(); } catch { /* Hasil lain tetap tampil. */ }
     }

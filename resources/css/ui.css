@@ -50,3 +50,48 @@
 .subnav-apart { margin-left: 0.5rem; }
 .subnav-apart::before { content: ''; width: 1px; height: 1.25rem; margin-left: -1.25rem; margin-right: 0.625rem; background: var(--raksa-border); }
 @media print { .subnav, .finder { display: none; } }
+
+/* Tanya RAKSA */
+.chat-fab { position: fixed; z-index: 34; right: 1.25rem; bottom: 1.25rem; display: inline-flex; align-items: center; gap: 0.625rem; min-height: 3.25rem; padding-inline: 1.125rem 1.375rem; border-radius: 99rem; background: var(--raksa-primary-bg); color: var(--raksa-primary-text); font-weight: 700; box-shadow: 0 10px 28px -8px rgb(0 40 70 / 0.55); transition: transform var(--raksa-transition); }
+.chat-fab:hover { transform: translateY(-2px); }
+[data-chat="open"] .chat-fab { visibility: hidden; }
+.chat { position: fixed; z-index: 45; inset: auto 1.25rem 1.25rem auto; width: min(25.5rem, calc(100vw - 2.5rem)); height: min(39rem, calc(100dvh - var(--raksa-header-height, 4rem) - 2.5rem)); margin: 0; padding: 0; border: 1px solid var(--raksa-border); border-radius: 1.25rem; background: var(--raksa-surface); color: var(--raksa-text-primary); box-shadow: 0 24px 64px -16px rgb(0 20 35 / 0.5); overflow: hidden; }
+.chat[open] { display: flex; flex-direction: column; animation: chat-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes chat-in { from { opacity: 0; transform: translateY(1.25rem) scale(0.98); } }
+.chat header { display: flex; align-items: center; gap: 0.625rem; padding: 0.625rem 0.5rem 0.625rem 0.875rem; border-bottom: 1px solid var(--raksa-border); }
+.chat header img { width: 2.75rem; height: 2.75rem; object-fit: contain; }
+.chat header div { flex: 1; min-width: 0; line-height: 1.3; }
+.chat h2 { font-size: 1.0625rem; }
+.chat header p { color: var(--raksa-text-secondary); font-size: 0.8125rem; }
+.chat-clear { min-height: 2.5rem; padding-inline: 0.5rem; color: var(--raksa-text-secondary); font-size: 0.875rem; font-weight: 600; }
+.chat-log { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: 0.9375rem; line-height: 1.5; }
+.chat-log > * { flex: none; max-width: 100%; }
+.chat-me { align-self: flex-end; max-width: 85%; padding: 0.5rem 0.875rem; border-radius: 1.125rem 1.125rem 0.25rem 1.125rem; background: var(--raksa-primary-bg); color: var(--raksa-primary-text); overflow-wrap: anywhere; scroll-margin-top: 1rem; }
+.chat-answer { width: 100%; padding: 0.75rem 0.875rem; border-radius: 0.25rem 1.125rem 1.125rem 1.125rem; background: var(--raksa-surface-secondary); overflow-wrap: anywhere; }
+.chat-answer[data-tone="alert"] { box-shadow: inset 4px 0 0 #D55E00; }
+.chat-answer h3 { margin-bottom: 0.25rem; font-size: 1rem; line-height: 1.35; }
+.chat-answer ul { display: grid; gap: 0.25rem; margin-top: 0.5rem; padding-left: 1.125rem; list-style: disc; }
+.chat-report { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; margin-top: 0.375rem; padding-top: 0.375rem; border-top: 1px solid var(--raksa-border); color: inherit; text-decoration: none; line-height: 1.3; }
+.chat-report:hover strong { text-decoration: underline; }
+.chat-report .raksa-mark { flex: none; }
+.chat-report small { display: block; color: var(--raksa-text-secondary); font-size: 0.8125rem; }
+.chat-links { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: 0.5rem; }
+.chat-links a { display: inline-flex; align-items: center; min-height: 2.25rem; font-weight: 650; }
+.chat-note, .chat-hello { color: var(--raksa-text-secondary); }
+.chat-note { font-size: 0.8125rem; }
+.chat-wait { animation: chat-wait 1.2s ease-in-out infinite alternate; }
+@keyframes chat-wait { to { opacity: 0.45; } }
+.chat-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.chat-chips .raksa-chip { font-size: 0.875rem; }
+.chat form { display: flex; gap: 0.5rem; padding: 0.625rem 0.75rem 0; border-top: 1px solid var(--raksa-border); }
+.chat form input { flex: 1; min-width: 0; min-height: 2.75rem; padding-inline: 0.875rem; border: 1px solid var(--raksa-border); border-radius: 99rem; background: var(--raksa-surface); }
+.chat form .raksa-btn { padding-inline: 1.125rem; }
+.chat-foot { padding: 0.5rem 1rem 0.75rem; color: var(--raksa-text-secondary); font-size: 0.8125rem; line-height: 1.4; }
+@media (max-width: 47.99rem) {
+    .chat-fab { right: 0.875rem; bottom: calc(5rem + env(safe-area-inset-bottom)); width: 3.5rem; height: 3.5rem; justify-content: center; padding: 0; }
+    .chat-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .chat { inset: auto 0 0; width: 100%; height: min(88dvh, 100dvh - 3rem); border-radius: 1.25rem 1.25rem 0 0; }
+    .chat form input { font-size: 1rem; }
+}
+@media print { .chat, .chat-fab { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .chat[open], .chat-wait { animation: none; } }
