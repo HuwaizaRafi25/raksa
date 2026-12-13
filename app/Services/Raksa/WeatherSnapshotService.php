@@ -13,6 +13,8 @@ class WeatherSnapshotService
 {
     private const FRESH_MINUTES = 30;
 
+    private const MAX_AGE_HOURS = 3;
+
     public function __construct(
         private readonly ExternalDataClient $external,
         private readonly TerrainSlopeCalculator $slopeCalculator
@@ -20,8 +22,9 @@ class WeatherSnapshotService
 
     /**
      * Mengambil atau menyegarkan snapshot cuaca + kemiringan lereng untuk satu target koordinat.
+     * Null berarti cuaca tidak tersedia; pemanggil tidak boleh menganggapnya "tanpa hujan".
      */
-    public function getOrRefresh(string $targetKey, float $lat, float $lon): WeatherSnapshot
+    public function getOrRefresh(string $targetKey, float $lat, float $lon): ?WeatherSnapshot
     {
         $existing = WeatherSnapshot::where('target_key', $targetKey)->first();
         if (
@@ -33,19 +36,22 @@ class WeatherSnapshotService
         }
 
         $weatherRes = $this->external->getOpenMeteoWeather($lat, $lon);
-        $rain1h = $existing ? (float) $existing->rain_1h_mm : 0.0;
-        $rain24h = $existing ? (float) $existing->rain_24h_mm : 0.0;
-        $windSpeed = $existing ? (float) $existing->wind_speed_kmh : 0.0;
-        $windFrom = $existing ? (int) $existing->wind_from_deg : 0;
+        $current = $weatherRes['data']['current'] ?? null;
 
-        if ($weatherRes['ok'] && is_array($weatherRes['data'])) {
-            $current = is_array($weatherRes['data']['current'] ?? null) ? $weatherRes['data']['current'] : [];
-            $hourly = is_array($weatherRes['data']['hourly'] ?? null) ? $weatherRes['data']['hourly'] : [];
+        if (! $weatherRes['ok'] || ! is_array($current)) {
+            return $existing?->fetched_at?->gt(now()->subHours(self::MAX_AGE_HOURS)) ? $existing : null;
+        }
 
-            $rain1h = (float) ($current['precipitation'] ?? ($current['rain'] ?? 0.0));
-            $windSpeed = (float) ($current['wind_speed_10m'] ?? 0.0);
-            $windFrom = (int) round((float) ($current['wind_direction_10m'] ?? 0.0));
-            $rain24h = $this->sumLast24HoursPrecipitation($hourly, $rain1h);
+        $hourly = is_array($weatherRes['data']['hourly'] ?? null) ? $weatherRes['data']['hourly'] : [];
+        $rain1h = (float) ($current['precipitation'] ?? ($current['rain'] ?? 0.0));
+        $windSpeed = (float) ($current['wind_speed_10m'] ?? 0.0);
+        $windFrom = (int) round((float) ($current['wind_direction_10m'] ?? 0.0));
+        $rain24h = $this->sumLast24HoursPrecipitation($hourly, $rain1h);
+        $syncedAt = $weatherRes['freshness']['server_synced_at'] ?? null;
+        $fetchedAt = is_string($syncedAt) ? Carbon::parse($syncedAt)->utc() : now();
+
+        if ($fetchedAt->lt(now()->subHours(self::MAX_AGE_HOURS))) {
+            return null;
         }
 
         // Hitung elevasi & slope hanya jika belum tersimpan (topografi sifatnya tetap)
@@ -75,9 +81,25 @@ class WeatherSnapshotService
                 'elevation_m' => $elevationM,
                 'slope_deg' => $slopeDeg,
                 'source' => 'open-meteo',
-                'fetched_at' => now(),
+                'fetched_at' => $fetchedAt,
             ]
         );
+    }
+
+    /**
+     * Cuaca tersimpan (paling tua 3 jam) tanpa menunggu server cuaca; penyegarannya berjalan setelah jawaban dikirim.
+     */
+    public function storedOrRefresh(string $targetKey, float $lat, float $lon): ?WeatherSnapshot
+    {
+        $existing = WeatherSnapshot::where('target_key', $targetKey)->first();
+        if ($existing?->fetched_at === null || $existing->fetched_at->lt(now()->subHours(self::MAX_AGE_HOURS))) {
+            return $this->getOrRefresh($targetKey, $lat, $lon);
+        }
+        if ($existing->fetched_at->lt(now()->subMinutes(self::FRESH_MINUTES))) {
+            defer(fn () => $this->getOrRefresh($targetKey, $lat, $lon), "cuaca:{$targetKey}");
+        }
+
+        return $existing;
     }
 
     /**
