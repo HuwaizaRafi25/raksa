@@ -203,6 +203,8 @@
 .switch-row input::after { content: ''; position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #FFFFFF; transition: transform 180ms cubic-bezier(0.3, 1.4, 0.6, 1); }
 .switch-row input:checked { background: var(--raksa-primary-bg); }
 .switch-row input:checked::after { transform: translateX(1.125rem); }
+:root:not([data-theme="dark"]) .switch-row input:not(:checked) { background: var(--raksa-surface); box-shadow: inset 0 0 0 2px var(--raksa-border-strong); }
+:root:not([data-theme="dark"]) .switch-row input:not(:checked)::after { background: var(--raksa-border-strong); transform: scale(0.72); }
 .layer-note { margin-top: 0.5rem; color: var(--raksa-text-secondary); font-size: 0.8125rem; line-height: 1.4; }
 .raksa-seg-wrap button { min-width: 0; padding-inline: 0.125rem; font-size: 0.8125rem; }
 

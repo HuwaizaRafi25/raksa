@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ashArrival, cellAt, drainage, fallSpeed, intensity, intensityRadius, laharBand, nearestPath, simulateAsh, simulateLahar, simulateTsunami, tsunamiArrival, windAt, xToLon, yToLat, lonToX, latToY } from '../../resources/js/simulation/physics.js';
+import { ashArrival, cellAt, drainage, fallSpeed, intensity, intensityRadius, laharBand, simulateAsh, simulateLahar, simulateTsunami, tsunamiArrival, windAt, xToLon, yToLat, lonToX, latToY } from '../../resources/js/simulation/physics.js';
 
 const near = (actual, expected, tolerance) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} bukan ${expected} ± ${tolerance}`);
 const calm = (speed, from) => [{ layers: [{ height_m: 800, speed_kmh: speed, from_deg: from }, { height_m: 12000, speed_kmh: speed, from_deg: from }] }];
@@ -63,8 +63,10 @@ test('lahar follows the valley and reports time and distance', () => {
     const cone = grid(summit, 11, size, (c, r) => 3000 - Math.hypot(c - half, r - half) * 14 - (c > half ? Math.max(0, 300 - Math.abs(r - half) * 20) : 0));
     const paths = simulateLahar(cone, summit, { maxKm: 8 });
 
-    const eastern = nearestPath(paths, { lat: summit.lat, lon: summit.lon + 0.06 });
-    assert.ok(eastern.metres < 400);
+    // Titik alur terdekat dari dasar lembah, 0,06 derajat di timur puncak (1 derajat = 111,32 km).
+    const metres = p => Math.hypot(p.lat - summit.lat, (p.lon - summit.lon - 0.06) * Math.cos(summit.lat * Math.PI / 180)) * 111320;
+    const eastern = paths.flat().reduce((best, p) => (metres(p) < metres(best) ? p : best));
+    assert.ok(metres(eastern) < 400);
     assert.ok(eastern.km > 3 && eastern.minutes > 3);
 });
 

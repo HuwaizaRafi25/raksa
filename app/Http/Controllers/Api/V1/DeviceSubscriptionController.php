@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\DeviceSubscribeRequest;
 use App\Models\AlertDispatch;
 use App\Models\DeviceSubscription;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -47,8 +48,8 @@ class DeviceSubscriptionController extends Controller
             [
                 'platform' => (string) ($request->validated('platform') ?? 'android'),
                 'watch_points' => $watchPoints,
-                'min_quake_mag' => (float) ($request->validated('min_quake_mag') ?? 5.0),
                 'alert_rain_slope_min' => (int) ($request->validated('alert_rain_slope_min') ?? 4),
+                'accepts_drills' => $request->boolean('accepts_drills'),
                 'last_seen_at' => now(),
                 ...($token ? ['access_token_hash' => hash('sha256', $token)] : []),
             ]
@@ -59,8 +60,10 @@ class DeviceSubscriptionController extends Controller
             'device_uuid' => $subscription->device_uuid,
             'channel' => "raksa.device.{$subscription->device_uuid}",
             'watch_points_count' => count($watchPoints),
-            'min_quake_mag' => (float) $subscription->min_quake_mag,
+            // Ambang gempa kini sama untuk semua perangkat; nilainya tetap dikirim untuk aplikasi versi lama.
+            'min_quake_mag' => 5.0,
             'alert_rain_slope_min' => (int) $subscription->alert_rain_slope_min,
+            'accepts_drills' => (bool) $subscription->accepts_drills,
             'updated_at' => $subscription->updated_at?->timezone('Asia/Jakarta')->toIso8601String(),
             ...($token ? ['access_token' => $token] : []),
         ]);
@@ -94,6 +97,8 @@ class DeviceSubscriptionController extends Controller
      * GET /api/v1/raksa/devices/{device_uuid}/recent-alerts
      * Kesepakatan Baru #2: mengembalikan array payload alarm 2 jam terakhir
      * yang strukturnya sama persis dengan event Reverb `raksa.alert.critical`.
+     * Latihan hanya disertakan bila diminta (`include_tests=1`) dan umurnya paling lama 10 menit:
+     * HP yang baru menyala tetap menerima uji alarm, tetapi latihan lama tidak berbunyi lagi.
      */
     public function recentAlerts(Request $request, string $deviceUuid): JsonResponse
     {
@@ -113,8 +118,10 @@ class DeviceSubscriptionController extends Controller
         $alerts = AlertDispatch::query()
             ->where('device_uuid', $uuid)
             ->where('dispatched_at', '>=', now()->subHours(2))
-            ->where('payload->domain', '!=', 'test')
             ->whereNotNull('payload')
+            ->where(static fn (Builder $query): Builder => $query
+                ->where('payload->domain', '!=', 'test')
+                ->when($request->boolean('include_tests'), static fn (Builder $q): Builder => $q->orWhere('dispatched_at', '>=', now()->subMinutes(10))))
             ->orderByDesc('dispatched_at')
             ->limit(20)
             ->get()

@@ -18,6 +18,7 @@ class DeviceSubscription extends Model
         'watch_points',
         'min_quake_mag',
         'alert_rain_slope_min',
+        'accepts_drills',
         'last_seen_at',
     ];
 
@@ -27,6 +28,7 @@ class DeviceSubscription extends Model
             'watch_points' => 'array',
             'min_quake_mag' => 'float',
             'alert_rain_slope_min' => 'integer',
+            'accepts_drills' => 'boolean',
             'last_seen_at' => 'datetime',
         ];
     }

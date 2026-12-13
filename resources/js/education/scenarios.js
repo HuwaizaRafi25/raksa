@@ -23,7 +23,7 @@ export const QUIZ_SCENARIOS = [
                 correct: false,
             },
         ],
-        explanation: 'Prinsip resmi Berlindung–Tutupi–Bertahan (Drop-Cover-Hold) melindungi kepala dari reruntuhan benda jatuh. Sebagian besar cedera saat gempa terjadi ketika orang berlari panik melewati kaca atau benda yang jatuh. Keluarlah secara tenang menuju area terbuka setelah guncangan mereda.',
+        explanation: 'Merunduk, lindungi kepala, dan berpegangan melindungi kepala dari reruntuhan benda jatuh. Sebagian besar cedera saat gempa terjadi ketika orang berlari panik melewati kaca atau benda yang jatuh. Keluarlah secara tenang menuju area terbuka setelah guncangan mereda.',
         source: 'Panduan Kesiapsiagaan Gempa Bumi BMKG dan BNPB',
     },
     {
@@ -41,7 +41,7 @@ export const QUIZ_SCENARIOS = [
             },
             {
                 code: 'B',
-                text: 'Tetap di dalam ruangan, tutup pintu, jendela, ventilasi, dan tandon air; jika terpaksa keluar, pakai masker N95 atau kain lembap serta kacamata pelindung.',
+                text: 'Tetap di dalam ruangan, tutup pintu, jendela, ventilasi, dan penampung air; jika terpaksa keluar, pakai masker N95 atau masker yang rapat serta kacamata pelindung.',
                 correct: true,
             },
             {
@@ -50,7 +50,7 @@ export const QUIZ_SCENARIOS = [
                 correct: false,
             },
         ],
-        explanation: 'Abu vulkanik terdiri atas partikel batuan tajam yang dapat melukai paru-paru dan mata. Menutup bukaan rumah serta tandon air mencegah paparan dan kontaminasi. Menyiram abu tebal di atap justru membuatnya sangat berat dan berisiko merobohkan atap.',
+        explanation: 'Abu vulkanik terdiri atas partikel batuan tajam yang dapat melukai paru-paru dan mata. Menutup bukaan rumah serta penampung air mencegah paparan dan kontaminasi. Membasahi masker atau kain tidak menambah perlindungan; yang penting rapat di wajah. Menyiram abu tebal di atap justru membuatnya sangat berat dan berisiko merobohkan atap.',
         source: 'Panduan Mitigasi Erupsi Gunung Api PVMBG dan Kemenkes/BNPB',
     },
     {
@@ -112,7 +112,7 @@ export const QUIZ_SCENARIOS = [
         title: 'Gempa kuat dan lama di pantai',
         imageFile: 'edu-tsunami-tinggi.webp',
         imageAlt: 'Ilustrasi segera menuju dataran tinggi setelah gempa kuat di pantai tanpa menunggu laut surut',
-        situation: 'Kamu berada di dekat pantai ketika gempa sangat kuat mengguncang selama lebih dari 40 detik hingga orang-orang kesulitan berdiri. Sinyal seluler tiba-tiba hilang dan belum terdengar sirine.',
+        situation: 'Kamu berada di dekat pantai ketika gempa sangat kuat mengguncang selama lebih dari 40 detik hingga orang-orang kesulitan berdiri. Sinyal seluler tiba-tiba hilang dan belum terdengar sirene.',
         question: 'Apa tindakan paling tepat segera setelah guncangan berhenti?',
         options: [
             {
@@ -122,7 +122,7 @@ export const QUIZ_SCENARIOS = [
             },
             {
                 code: 'B',
-                text: 'Segera mengevakuasi diri dan keluarga menuju dataran tinggi atau tempat evakuasi sementara mengikuti rambu resmi tanpa menunggu air laut surut atau sirine.',
+                text: 'Segera mengevakuasi diri dan keluarga menuju dataran tinggi atau tempat evakuasi sementara mengikuti rambu resmi tanpa menunggu air laut surut atau sirene.',
                 correct: true,
             },
             {

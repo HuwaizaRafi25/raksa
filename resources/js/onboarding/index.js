@@ -5,6 +5,8 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 
 /** Tur hanya berjalan bila diminta dari menu. */
 export function startOnboarding() {
+    // Halaman teks seperti Privasi tidak punya yang perlu dijelaskan.
+    if (!document.querySelector('main [data-onboarding]')) { document.querySelectorAll('[data-raksa-tour-trigger]').forEach(trigger => { trigger.hidden = true; }); return; }
     for (const trigger of document.querySelectorAll('[data-raksa-tour-trigger]')) trigger.addEventListener('click', async () => {
         const menu = trigger.closest('details');
         if (menu) menu.open = false;
