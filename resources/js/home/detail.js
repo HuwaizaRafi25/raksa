@@ -74,7 +74,7 @@ export function mountDetail(root, { onToggle, onClose, on3d }) {
         fill(frame({
             title: item.headline, place: [item.place, item.published_local].filter(Boolean).join('. '), at: item,
             tiles: quake ? [Number.isFinite(item.magnitude) ? [number(item.magnitude, 1), 'magnitudo'] : null, Number.isFinite(item.depth_km) ? [km(Math.round(item.depth_km)), 'kedalaman'] : null, item.tsunami_potential ? ['Ya', 'potensi tsunami', 'alert'] : null] : [],
-            buttons: [link('Buka laporan lengkap', item.url, true), ...(quake ? [link('Perkirakan guncangan', `/simulasi?jenis=gempa&lat=${item.lat}&lon=${item.lon}&m=${item.magnitude ?? ''}&d=${item.depth_km ?? ''}`)] : [])],
+            buttons: [link('Buka laporan lengkap', item.url, true), ...(item.type === 'letusan' ? [link('Simulasi abu', `/simulasi?jenis=abu&gunung=${item.volcano_code}&laporan=${item.id}`)] : []), ...(quake ? [link('Perkirakan guncangan', `/simulasi?jenis=gempa&lat=${item.lat}&lon=${item.lon}&m=${item.magnitude ?? ''}&d=${item.depth_km ?? ''}`)] : [])],
         }), `events/${encodeURIComponent(item.id)}`, loadCities().then(cities => (cities.length ? { 'Kota terdekat': nearestCities(item, cities) } : {})));
     }
 

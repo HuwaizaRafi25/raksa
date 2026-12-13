@@ -2,6 +2,7 @@ import { request } from '../dashboard/api.js';
 import { bearingDeg, boundsOf, circle, collection, compass, feature, point } from '../maps/geo.js';
 import { loadLand, loadSea } from './dem.js';
 import { AshLayer, FlowLayer, ShakeLayer, smooth, WAVE, WaveLayer } from './gpu.js';
+import { reportedBearing, steer, turn } from './reports.js';
 import { ASH_FRAME_MIN, ashArrival, cellAt, intensityRadius, laharBand, shakingAt, tsunamiArrival, windAt, xToLon, yToLat } from './physics.js';
 
 const number = (value, digits = 0) => value.toLocaleString('id-ID', { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -12,30 +13,38 @@ export function duration(minutes) {
 const approx = minutes => (minutes >= 60 ? Math.round(minutes / 15) * 15 : Math.max(1, Math.round(minutes / 5) * 5 || minutes));
 
 /* ---------- Abu ---------- */
-export async function ash({ map, compute, cities, volcano, ashHeightM, durationMin, signal }) {
-    const { data } = await request('wind-profile', { params: { lat: volcano.lat, lon: volcano.lon }, signal });
+/** `report` = letusan yang dilaporkan PVMBG: angin diambil pada jam itu dan arah awal mengikuti laporan. Tanpa laporan: pengandaian dengan angin sekarang. */
+export async function ash({ map, compute, cities, volcano, ashHeightM, durationMin, report, signal }) {
+    const { data } = await request('wind-profile', { params: { lat: volcano.lat, lon: volcano.lon, ...(report ? { at: report.published_at } : {}) }, signal });
     if (!data.hours?.length) throw new Error('angin');
-    const result = await compute('abu', { lat: volcano.lat, lon: volcano.lon, summitM: volcano.elevation_m, ashHeightM, durationMin, hours: data.hours, cities });
+    const high = volcano.elevation_m + ashHeightM * 0.75, [east, north] = windAt(data.hours, 0, high), speed = Math.hypot(east, north) * 3.6, windTo = (Math.atan2(east, north) * 180 / Math.PI + 360) % 360;
+    const seen = report ? reportedBearing(report.ash_direction) : null, hours = seen === null ? data.hours : steer(data.hours, windTo, seen);
+    const result = await compute('abu', { lat: volcano.lat, lon: volcano.lon, summitM: volcano.elevation_m, ashHeightM, durationMin, hours, cities });
 
     // Pandangan awal mengikuti 98% butir sampai jam ke-9; sisanya tetap digambar di luar layar.
     const lons = [], lats = [], until = Math.min(result.phase.length, 36 * result.count);
     for (let i = 0; i < until; i += 23) if (result.phase[i]) { lons.push(result.lonlat[i * 2]); lats.push(result.lonlat[i * 2 + 1]); }
     lons.sort((a, b) => a - b); lats.sort((a, b) => a - b);
     const cut = values => [values[Math.floor(values.length * 0.01)], values[Math.floor(values.length * 0.99)]], [[w, e], [s, n]] = [cut(lons), cut(lats)];
-    const { arrivals } = result, high = volcano.elevation_m + ashHeightM * 0.75, [east, north] = windAt(data.hours, 0, high), speed = Math.hypot(east, north) * 3.6;
-    const layer = new AshLayer(map, 'sim-abu', volcano, result, { dark: document.documentElement.dataset.theme === 'dark', before: 'nama-laut-jauh' }).mount();
+    const { arrivals } = result;
+    const layer = new AshLayer(map, 'sim-abu', volcano, result, { dark: document.documentElement.dataset.theme === 'dark', before: 'nama-laut-jauh', strength: Math.max(0.3, Math.min(1, ashHeightM / 3000)) }).mount();
 
     // Arah = titik tengah seluruh abu enam jam setelah letusan, bukan kota yang kebetulan terkena.
     const at = Math.min(24, result.frames - 1) * result.count, middle = { lat: 0, lon: 0 };
     for (let i = at; i < at + result.count; i++) { middle.lon += result.lonlat[i * 2] / result.count; middle.lat += result.lonlat[i * 2 + 1] / result.count; }
-    const start = Date.parse(data.hours[0].time), clock = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', weekday: 'short', timeZone: 'Asia/Jakarta' });
+    const later = compass(bearingDeg(volcano, middle)), start = Date.parse(report?.published_at ?? data.hours[0].time), clock = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', weekday: 'short', timeZone: 'Asia/Jakarta' });
     return {
         bounds: [[w, s], [e, n]], frames: result.frames, speed: 9, initial: 0, rest: 24, windHeight: high,
         draw: frame => layer.draw(frame),
         label: frame => `${frame ? `${duration(frame * ASH_FRAME_MIN)} setelah letusan` : 'Saat letusan'} (${clock.format(start + frame * ASH_FRAME_MIN * 6e4)} WIB)`,
         key: [['#5F646D', 'Abu melayang'], ['#D8843F', 'Abu sudah jatuh']],
-        title: `Abu bergerak ke ${compass(bearingDeg(volcano, middle))}`,
-        text: `Bila Gunung ${volcano.name} meletus sekarang dengan abu setinggi ${number(ashHeightM)} m di atas puncak. Di ketinggian itu angin bertiup ${number(speed)} km/jam ke ${compass((Math.atan2(east, north) * 180 / Math.PI + 360) % 360)}.`,
+        title: seen === null ? `Abu bergerak ke ${later}` : `Abu terlihat ke ${compass(seen)}${later === compass(seen) ? '' : `, lalu diperkirakan ke ${later}`}`,
+        text: report ? [
+            `Gunung ${volcano.name} meletus ${report.published_wib}. Abu ${number(ashHeightM)} m di atas puncak${seen === null ? ', arahnya tidak disebut di laporan' : ` ke ${compass(seen)}`} (PVMBG).`,
+            `Sesudah itu perkiraan RAKSA dari prakiraan angin jam itu: ${number(speed)} km/jam ke ${compass(windTo)}.`,
+            seen !== null && Math.abs(turn(windTo, seen)) > 67.5 ? 'Prakiraan angin berbeda dari yang dilihat petugas, jadi pegang laporan PVMBG. Arah di jam berikutnya kurang pasti.' : '',
+            'Warna di peta menunjukkan arah, bukan banyaknya abu.',
+        ].filter(Boolean).join(' ') : `Bila Gunung ${volcano.name} meletus sekarang dengan abu setinggi ${number(ashHeightM)} m di atas puncak. Di ketinggian itu angin bertiup ${number(speed)} km/jam ke ${compass((Math.atan2(east, north) * 180 / Math.PI + 360) % 360)}.`,
         rows: arrivals.slice(0, 12).map(a => [a.city.name, `sekitar ${duration(approx(a.fallen))}`]), rowsTitle: 'Kota yang mulai kejatuhan abu',
         remove: () => layer.remove(),
     };
@@ -80,7 +89,7 @@ export async function lahar({ map, compute, volcano, signal }) {
 /* ---------- Tsunami ---------- */
 // Gelap = tiba lebih awal. Urut terang, jadi tetap terbaca tanpa membedakan rona.
 const WAVE_LIMIT = 120;
-export async function tsunami({ map, compute, cities, source, signal }) {
+export async function tsunami({ map, compute, cities, source, report, signal }) {
     const grid = await loadSea(source, 1280, 1152, signal);
     if (grid.data[cellAt(grid, source)] >= 0) throw new Error('darat');
     const times = await compute('tsunami', { grid, epicentre: source, magnitude: source.magnitude, maxMinutes: WAVE_LIMIT });
@@ -92,7 +101,7 @@ export async function tsunami({ map, compute, cities, source, signal }) {
         label: frame => (frame ? `${frame} menit setelah gempa` : 'Saat gempa'),
         key: WAVE.map(([, color, text]) => [color, text]),
         title: arrivals.length ? `Pantai ${arrivals[0].city.name}: sekitar ${duration(arrivals[0].minutes)}` : 'Tidak ada kota pantai yang terjangkau dalam 2 jam',
-        text: `Bila gempa M ${number(source.magnitude, 1)} di titik ini menimbulkan tsunami. Yang dihitung waktu tiba gelombang pertama, bukan tingginya.`,
+        text: `${report ? `BMKG menyebut gempa ${report.published_wib} ini berpotensi tsunami. ` : ''}Bila gempa M ${number(source.magnitude, 1)} di titik ini menimbulkan tsunami. Yang dihitung waktu tiba gelombang pertama, bukan tingginya.`,
         rows: arrivals.slice(0, 14).map(a => [a.city.name, `sekitar ${duration(a.minutes)}`]), rowsTitle: 'Waktu tiba di kota pantai',
         remove: () => layer.remove(),
     };
@@ -102,7 +111,7 @@ export async function tsunami({ map, compute, cities, source, signal }) {
 export const MMI = { 3: ['III', 'Terasa di dalam rumah', '#CFE8F7'], 4: ['IV', 'Jendela dan pintu bergetar', '#86C5E8'], 5: ['V', 'Dirasakan hampir semua orang', '#F0E442'], 6: ['VI', 'Semua orang merasakan, plester bisa jatuh', '#E69F00'], 7: ['VII', 'Bangunan lemah rusak', '#D55E00'], 8: ['VIII', 'Bangunan lemah rusak berat', '#A3123A'] };
 const feltAs = mmi => MMI[Math.min(8, Math.max(3, Math.floor(mmi)))];
 
-export async function quake({ map, cities, source }) {
+export async function quake({ map, cities, source, report }) {
     const rings = Object.entries(MMI).map(([level, [roman, , color]]) => ({ roman, color, level: Number(level), km: intensityRadius(source.magnitude, source.depthKm, Number(level)) })).filter(ring => ring.km > 1);
     const felt = cities.map(city => ({ city, ...shakingAt(source, city) })).filter(a => a.mmi >= 3).sort((a, b) => b.mmi - a.mmi), widest = rings[0]?.km ?? 50;
     const reach = Math.max(80, intensityRadius(source.magnitude, source.depthKm, 2.7)), layer = new ShakeLayer(map, 'sim-gempa-isi', source, { reachKm: reach, colors: Object.fromEntries(Object.entries(MMI).map(([level, [, , color]]) => [level, color])), before: 'nama-laut-jauh' }).mount();
@@ -117,7 +126,7 @@ export async function quake({ map, cities, source }) {
         label: frame => `${frame * STEP} detik setelah gempa`,
         key: rings.slice().reverse().map(ring => [ring.color, `${ring.roman} ${MMI[ring.level][1]}`]),
         title: felt.length ? `Paling kuat di ${felt[0].city.name}: ${feltAs(felt[0].mmi)[0]} MMI` : 'Kemungkinan tidak terasa di kota besar',
-        text: `Perkiraan guncangan gempa M ${number(source.magnitude, 1)} pada kedalaman ${number(source.depthKm)} km. Garis biru adalah getaran yang merambat.`,
+        text: `${report ? `BMKG melaporkan gempa M ${number(source.magnitude, 1)} pada ${report.published_wib}, kedalaman ${number(source.depthKm)} km. Guncangan di tiap kota adalah perkiraan RAKSA.` : `Perkiraan guncangan gempa M ${number(source.magnitude, 1)} pada kedalaman ${number(source.depthKm)} km.`} Garis biru adalah getaran yang merambat.`,
         rows: felt.slice(0, 14).map(a => [a.city.name, `${feltAs(a.mmi)[0]} MMI, ${a.seconds < 60 ? `${Math.round(a.seconds)} detik` : duration(a.seconds / 60)}`]), rowsTitle: 'Guncangan dan waktu tiba getaran',
         remove() { layer.remove(); for (const id of ['sim-gempa-garis', 'sim-gempa-label']) if (map.getLayer(id)) map.removeLayer(id); for (const id of ['sim-gempa', 'sim-gempa-label']) if (map.getSource(id)) map.removeSource(id); },
     };
