@@ -13,6 +13,7 @@ use App\Services\Magma\MagmaClient;
 use App\Services\Physics\AshPlumeCalculator;
 use App\Services\Physics\RainSlopeIndexCalculator;
 use App\Services\Raksa\WeatherSnapshotService;
+use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -65,6 +66,113 @@ class AlertMatcherService
         }
 
         return $dispatchedCount;
+    }
+
+    /**
+     * Kenaikan tingkat ke Level III atau IV memberi alarm walaupun belum ada laporan letusan atau VONA.
+     *
+     * @param  array<string, int|null>  $previousLevels  tingkat per kode gunung sebelum sinkronisasi
+     */
+    public function evaluateLevelRises(array $previousLevels): int
+    {
+        $raised = Volcano::query()->where('activity_level', '>=', 3)->get()->filter(
+            // Tingkat lama yang belum diketahui bukan "naik": database baru tidak boleh membunyikan semua gunung.
+            static fn (Volcano $v): bool => isset($previousLevels[$v->code]) && $v->activity_level > $previousLevels[$v->code]
+        );
+
+        if ($raised->isEmpty()) {
+            return 0;
+        }
+
+        $subscriptions = DeviceSubscription::query()->whereNotNull('watch_points')->get();
+        $baseUrl = rtrim((string) config('app.url', 'https://raksa.huwaiza.tech'), '/');
+        $dispatched = 0;
+
+        foreach ($raised as $volcano) {
+            $radiusKm = max(15.0, (float) $volcano->parsed_radius_km, (float) $volcano->sectoralKm());
+            $fingerprint = hash('sha256', "volcano_status|{$volcano->code}|{$volcano->activity_level}|" . now('Asia/Jakarta')->toDateString());
+            $publishedAt = $volcano->official_published_at;
+
+            foreach ($subscriptions as $sub) {
+                [$slots, $distance] = $this->pointsWithin($sub, (float) $volcano->lat, (float) $volcano->lon, $radiusKm);
+
+                if ($slots === []) {
+                    continue;
+                }
+
+                $payload = [
+                    'fingerprint' => $fingerprint,
+                    'severity' => 'CRITICAL',
+                    'domain' => 'volcano_status',
+                    'title' => "Status Gunung {$volcano->name} naik",
+                    'official_status' => $volcano->status_label,
+                    'official_source' => (string) config('raksa.attribution.primary_source'),
+                    // Hanya jam terbit laporan yang masih baru; jam lama atau jam sinkron tidak dipasang sebagai jam terbit.
+                    'official_published_at' => $publishedAt?->gte(now()->subDay()) ? $publishedAt->timezone('Asia/Jakarta')->toIso8601String() : null,
+                    'disclaimer' => self::SHORT_DISCLAIMER,
+                    'matched_slots' => $slots,
+                    'distance_km' => round($distance, 1),
+                    'in_ash_sector' => false,
+                    'ash_eta_minutes' => null,
+                    'actions_3_steps' => $this->volcanoActions($volcano, $distance, [
+                        'Siapkan masker dan tas siaga sekarang.',
+                        'Ikuti arahan evakuasi PVMBG dan BPBD setempat.',
+                        'Jauhi lembah dan bantaran sungai yang berhulu di puncak gunung.',
+                    ]),
+                    'map_url' => "{$baseUrl}/?" . http_build_query(['focus' => $volcano->code, 'lat' => round((float) $volcano->lat, 4), 'lon' => round((float) $volcano->lon, 4)]),
+                ];
+
+                if ($this->dispatchOnce($sub->device_uuid, $fingerprint, $slots, $payload)) {
+                    $dispatched++;
+                }
+            }
+        }
+
+        return $dispatched;
+    }
+
+    /** @return array{0: array<int, int>, 1: float|null} slot yang berada dalam radius dan jarak terdekatnya */
+    private function pointsWithin(DeviceSubscription $sub, float $lat, float $lon, float $radiusKm): array
+    {
+        $slots = [];
+        $nearest = null;
+
+        foreach (is_array($sub->watch_points) ? $sub->watch_points : [] as $pt) {
+            if (! is_array($pt) || ! isset($pt['slot'], $pt['lat'], $pt['lon'])) {
+                continue;
+            }
+
+            $distance = $this->ashPlume->haversineKm($lat, $lon, (float) $pt['lat'], (float) $pt['lon']);
+            if ($distance <= $radiusKm) {
+                $slots[] = (int) $pt['slot'];
+                $nearest = min($nearest ?? $distance, $distance);
+            }
+        }
+
+        sort($slots);
+
+        return [array_values(array_unique($slots)), $nearest];
+    }
+
+    /**
+     * Keluar dari radius resmi selalu langkah pertama; masker tidak melindungi dari awan panas.
+     *
+     * @param  array<int, string>  $steps
+     * @return array<int, string>
+     */
+    private function volcanoActions(?Volcano $volcano, float $distanceKm, array $steps): array
+    {
+        $km = static fn (float $value): string => rtrim(rtrim(number_format($value, 1, ',', '.'), '0'), ',');
+        $radius = (float) $volcano?->parsed_radius_km;
+        $sectoral = (float) $volcano?->sectoralKm();
+
+        if ($radius > 0 && $distanceKm <= $radius) {
+            array_unshift($steps, "Keluar dari radius {$km($radius)} km dari kawah Gunung {$volcano->name} dan ikuti arahan evakuasi BPBD.");
+        } elseif ($sectoral > 0 && $distanceKm <= $sectoral) {
+            array_unshift($steps, "Rekomendasi Gunung {$volcano->name} menyebut jarak sampai {$km($sectoral)} km untuk arah atau sungai tertentu. Bila tempat ini termasuk, segera pergi.");
+        }
+
+        return array_slice($steps, 0, 3);
     }
 
     /**
@@ -266,11 +374,11 @@ class AlertMatcherService
                 'distance_km' => round($minDistance, 1),
                 'in_ash_sector' => $anyInAshSector,
                 'ash_eta_minutes' => $ashEta,
-                'actions_3_steps' => [
+                'actions_3_steps' => $this->volcanoActions($volcano, $minDistance, [
                     'Bangunkan anggota keluarga dan tetap tenang.',
                     'Kenakan masker N95/kain lembap serta tutup jendela dan tandon air.',
                     'Jauhi lembah dan bantaran sungai yang berhulu di puncak gunung.',
-                ],
+                ]),
                 'map_url' => "{$baseUrl}/?{$mapQuery}",
             ];
 
@@ -307,8 +415,10 @@ class AlertMatcherService
         $mag = (float) ($event->metric_primary ?? 0.0);
         $isTsunami = (bool) $event->tsunami_potential;
 
-        $fingerprint = hash('sha256', "{$event->domain}|{$event->external_id}|{$event->severity_code}");
+        // Status tsunami ikut sidik jari: gempa yang belakangan dinyatakan berpotensi tsunami memberi alarm baru.
+        $fingerprint = hash('sha256', "{$event->domain}|{$event->external_id}|{$event->severity_code}" . ($isTsunami ? '|tsunami' : ''));
         $baseUrl = rtrim((string) config('app.url', 'https://raksa.huwaiza.tech'), '/');
+        $publishedAt = $event->official_published_at ?? now();
         $dispatched = 0;
 
         foreach ($subscriptions as $sub) {
@@ -336,7 +446,7 @@ class AlertMatcherService
                 }
             }
 
-            if ($matchedSlots === [] || $minDistance === null) {
+            if ($matchedSlots === [] || $minDistance === null || $this->alreadyAlerted($sub->device_uuid, $publishedAt, $mag, $isTsunami)) {
                 continue;
             }
 
@@ -347,10 +457,11 @@ class AlertMatcherService
                     'Bangunkan seluruh keluarga dan bawa tas siaga bila langsung terjangkau.',
                     'Pantau pembaruan resmi BMKG, PVMBG, dan BPBD setempat di tempat aman.',
                 ]
+                // Alarm datang beberapa menit sesudah gempa, jadi langkahnya dimulai dari "sesudah" pada panduan BMKG dan BNPB.
                 : [
-                    'Lakukan Drop-Cover-Hold (merunduk, lindungi kepala di bawah meja kokoh, berpegangan).',
-                    'Setelah guncangan reda, keluar menuju lapangan terbuka menjauhi kaca, tiang listrik, dan dinding retak.',
-                    'Waspadai gempa susulan dan pantau pembaruan resmi PVMBG serta BMKG.',
+                    'Bila masih berguncang: merunduk, lindungi kepala, berpegangan.',
+                    'Periksa luka, lalu keluar dengan tenang. Cek kebocoran gas dan listrik.',
+                    'Waspadai gempa susulan, jangan masuk bangunan retak.',
                 ];
 
             $payload = [
@@ -362,7 +473,9 @@ class AlertMatcherService
                     ? 'Berpotensi Tsunami (' . ($event->severity_code ?? 'Gempa Kuat') . ')'
                     : ($event->severity_code ?? 'Gempa Bumi'),
                 'official_source' => $event->source_label,
-                'official_published_at' => ($event->official_published_at ?? now())->timezone('Asia/Jakarta')->toIso8601String(),
+                'official_published_at' => $publishedAt->copy()->timezone('Asia/Jakarta')->toIso8601String(),
+                'magnitude' => $mag,
+                'tsunami_potential' => $isTsunami,
                 'disclaimer' => self::SHORT_DISCLAIMER,
                 'matched_slots' => array_values(array_unique($matchedSlots)),
                 'distance_km' => round($minDistance, 1),
@@ -378,6 +491,22 @@ class AlertMatcherService
         }
 
         return $dispatched;
+    }
+
+    /**
+     * BMKG dan PVMBG bisa melaporkan gempa yang sama, dan koreksi koordinat membuat baris baru.
+     * Waktu berselisih paling lama 2 menit dengan kekuatan mirip dianggap satu gempa, kecuali baru kini disebut berpotensi tsunami.
+     */
+    private function alreadyAlerted(string $deviceUuid, CarbonInterface $publishedAt, float $mag, bool $isTsunami): bool
+    {
+        return AlertDispatch::query()
+            ->where('device_uuid', $deviceUuid)
+            ->where('dispatched_at', '>=', now()->subHours(3))
+            ->get()
+            ->contains(static fn (AlertDispatch $d): bool => isset($d->payload['magnitude'], $d->payload['official_published_at'])
+                && abs($d->payload['magnitude'] - $mag) <= 0.5
+                && abs($publishedAt->getTimestamp() - strtotime($d->payload['official_published_at'])) <= 120
+                && (! $isTsunami || ($d->payload['tsunami_potential'] ?? false)));
     }
 
     /**
