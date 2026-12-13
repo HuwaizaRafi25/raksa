@@ -88,10 +88,16 @@ class WeatherSnapshotService
 
     /**
      * Cuaca tersimpan (paling tua 3 jam) tanpa menunggu server cuaca; penyegarannya berjalan setelah jawaban dikirim.
+     * `$wait` false: bila belum ada simpanan, jawab null sekarang dan ambil untuk permintaan berikutnya.
      */
-    public function storedOrRefresh(string $targetKey, float $lat, float $lon): ?WeatherSnapshot
+    public function storedOrRefresh(string $targetKey, float $lat, float $lon, bool $wait = true): ?WeatherSnapshot
     {
         $existing = WeatherSnapshot::where('target_key', $targetKey)->first();
+        if (! $wait && ($existing?->fetched_at === null || $existing->fetched_at->lt(now()->subHours(self::MAX_AGE_HOURS)))) {
+            defer(fn () => $this->getOrRefresh($targetKey, $lat, $lon), "cuaca:{$targetKey}");
+
+            return null;
+        }
         if ($existing?->fetched_at === null || $existing->fetched_at->lt(now()->subHours(self::MAX_AGE_HOURS))) {
             return $this->getOrRefresh($targetKey, $lat, $lon);
         }

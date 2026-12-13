@@ -12,6 +12,7 @@
 
         <x-raksa.map-controls />
         <ul class="map-key" aria-label="Keterangan simbol"><li><i class="level-icon" data-level="3" aria-hidden="true">III</i>Gunung api</li><li><i class="raksa-mark" data-type="gempa" aria-hidden="true"></i>Gempa</li><li><i class="raksa-mark" data-type="gerakan-tanah" aria-hidden="true"></i>Gerakan tanah</li></ul>
+        <aside class="map-detail" data-map-detail aria-label="Ringkasan objek di peta" tabindex="-1" hidden></aside>
     </section>
 
     <x-raksa.map-panel label="Kejadian dan lokasi">

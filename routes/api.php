@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\ExplainController;
 use App\Http\Controllers\Api\V1\FactCheckController;
 use App\Http\Controllers\Api\V1\HazardMapController;
 use App\Http\Controllers\Api\V1\LocationAuditController;
+use App\Http\Controllers\Api\V1\MapDetailController;
 use App\Http\Controllers\Api\V1\NearbyHazardController;
 use App\Http\Controllers\Api\V1\SitrepController;
 use App\Http\Controllers\Api\V1\VolcanoController;
@@ -23,7 +24,9 @@ Route::prefix('v1/raksa')->middleware('throttle:120,1')->group(function (): void
 
     // Peta & laporan situs web: semua kejadian, daftar gunung, kerawanan sekitar, dan angin simulasi
     Route::get('/events', [EventController::class, 'index']);
+    Route::get('/events/{id}', [MapDetailController::class, 'event'])->whereUuid('id');
     Route::get('/volcanoes', [EventController::class, 'volcanoes']);
+    Route::get('/volcanoes/{code}/summary', [MapDetailController::class, 'volcano'])->where('code', '[A-Za-z0-9_-]{2,10}');
     Route::get('/nearby-hazards', [NearbyHazardController::class, 'show'])->middleware('throttle:10,1,nearby');
     Route::get('/wind-field', [WindFieldController::class, 'show'])->middleware('throttle:30,1,wind');
     Route::get('/wind-profile', [WindProfileController::class, 'show'])->middleware('throttle:30,1,wind');

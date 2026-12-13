@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\HazardEvent;
 use App\Models\Volcano;
 use App\Services\Raksa\EventPresenter;
+use App\Services\Raksa\VolcanoFacts;
 use Illuminate\Contracts\View\View;
 
 class VolcanoPageController extends Controller
@@ -36,7 +37,7 @@ class VolcanoPageController extends Controller
     }
 
     /** GET /gunung-api/{code} */
-    public function show(string $code): View
+    public function show(string $code, VolcanoFacts $facts): View
     {
         $volcano = Volcano::query()->findOrFail(strtoupper($code));
         $var = is_array($volcano->latest_var_json) ? $volcano->latest_var_json : [];
@@ -49,6 +50,7 @@ class VolcanoPageController extends Controller
 
         return view('pages.gunung-api.show', [
             'volcano' => $volcano,
+            'facts' => ['Aktivitas' => $facts->activity($volcano), 'Tentang gunung' => $facts->identity($volcano), 'Di sekitarnya' => $facts->surroundings($volcano)],
             'advice' => $this->presenter->points($var['recommendation_verbatim'] ?? null),
             'visual' => $this->presenter->plain($var['visual']['deskripsi'] ?? null),
             'photo' => is_string($var['visual']['foto'] ?? null) && str_starts_with($var['visual']['foto'], 'https://') ? $var['visual']['foto'] : null,

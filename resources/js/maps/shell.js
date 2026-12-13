@@ -50,7 +50,8 @@ export function mountShell(root) {
     return {
         padding() {
             if (solo()) return { top: 16, bottom: 16, left: 16, right: 16 };
-            if (wide.matches) return { top: 64, bottom: 24, left: folded ? 16 : panel.offsetWidth + 24, right: 72 };
+            if (wide.matches) return { top: 64, bottom: 24, left: folded ? 16 : panel.offsetWidth + 24, right: root.dataset.detail === 'true' ? 432 : 72 };
+            if (root.dataset.detail === 'true') return { top: 64, bottom: Math.round(root.clientHeight * 0.62), left: 8, right: 56 };
             return { top: 64, bottom: Math.min(stop === 'penuh' ? 168 : sheetHeight(), root.clientHeight * 0.55) + 8, left: 8, right: 56 };
         },
         /** Buka panel sampai isinya terbaca, tanpa menutup seluruh peta di ponsel. */

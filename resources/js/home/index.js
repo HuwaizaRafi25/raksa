@@ -7,6 +7,8 @@ import { el, request, stateLabel, stateOf, timestamp, validAdm4, validId, validL
 import { normalizeAudit, worstHazard } from '../dashboard/audit.js';
 import { renderReport } from '../dashboard/report.js';
 import { parseLocationLink } from '../dashboard/share.js';
+import { coordinates, mountDetail } from './detail.js';
+import { distanceKm } from '../maps/geo.js';
 import { mountPlace } from '../dashboard/place.js';
 import { groupEvents, renderFeed, summarize, within } from './feed.js';
 import { nearbySection } from './nearby.js';
@@ -57,46 +59,41 @@ export function startHome(root) {
     function mark(place) { state.place = place; state.layers?.setLocation(place); }
     function markGrid(grid, hazard) { state.grid = grid ? [grid, hazard] : null; state.layers?.setGrid(grid, hazard); }
 
-    /* ---------- Popup ---------- */
-    function popup(at, content) {
+    /* ---------- Objek yang diketuk: label kecil di peta, ringkasan di kartu samping ---------- */
+    const detail = mountDetail($('[data-map-detail]'), { onToggle: open => { root.dataset.detail = String(open); }, onClose: () => state.popup?.remove(), on3d: at => { controls.set3d(true); fly(at.lat, at.lon, 11); } });
+    function popup(at, content, closeButton = true) {
         state.popup?.remove();
-        state.popup = new maplibregl.Popup({ maxWidth: '20rem', offset: 14, focusAfterOpen: false }).setLngLat(at).setDOMContent(content).addTo(map);
+        state.popup = new maplibregl.Popup({ maxWidth: '18rem', offset: 14, focusAfterOpen: false, closeButton }).setLngLat(at).setDOMContent(content).addTo(map);
     }
-    function card(title, lines, links) {
-        const node = el('div', undefined, 'map-pop'), nav = el('nav');
-        node.append(el('h3', title), ...lines.filter(Boolean).map(line => el('p', line)));
-        for (const [name, target] of links.filter(Boolean)) {
-            const link = typeof target === 'string' ? el('a', name) : el('button', name);
-            if (typeof target === 'string') link.href = target; else { link.type = 'button'; link.addEventListener('click', target); }
-            nav.append(link);
-        }
-        node.append(nav);
-        return node;
-    }
+    function label(title, line) { const node = el('div', undefined, 'map-pop map-pop-small'); node.append(el('strong', title)); if (line) node.append(el('p', line)); return node; }
     function openVolcano(code) {
         const v = state.volcanoes.find(item => item.code === code);
         if (!v) return;
-        const recent = within(state.events, 1).filter(event => event.type === 'letusan' && event.volcano_code === code);
-        popup([v.lon, v.lat], card(`Gunung ${v.name}`, [
-            `Tingkat aktivitas: ${LEVEL_NAMES[v.activity_level ?? 0]}`,
-            v.radius_km ? `Jauhi radius ${v.radius_km.toLocaleString('id-ID')} km dari kawah` : null,
-            v.sectoral_km ? `Di arah tertentu sampai ${v.sectoral_km.toLocaleString('id-ID')} km, lihat rekomendasi` : null,
-            recent.length ? `${recent.length} letusan dalam 24 jam` : null,
-        ], [['Rekomendasi resmi', v.url], ['Simulasi abu', `/simulasi?jenis=abu&gunung=${v.code}`]]));
+        popup([v.lon, v.lat], label(`Gunung ${v.name}`, LEVEL_NAMES[v.activity_level ?? 0]), false);
+        detail.volcano(v);
     }
     function openEvent(event) {
         if (!event) return;
-        popup([event.lon, event.lat], card(event.headline, [event.place, ...event.facts, event.published_local], [
-            ['Buka laporan', event.url],
-            event.type === 'gempa' ? ['Perkirakan guncangan', `/simulasi?jenis=gempa&lat=${event.lat}&lon=${event.lon}&m=${event.magnitude ?? ''}&d=${event.depth_km ?? ''}`] : null,
-        ]));
+        popup([event.lon, event.lat], label(event.headline, event.published_local), false);
+        detail.event(event);
+    }
+    function openPoint(at) {
+        const node = label('Titik ini', `${coordinates(at)}`), near = state.volcanoes.map(v => [v, distanceKm(at, v)]).sort((a, b) => a[1] - b[1])[0], check = el('button', 'Periksa kerawanan di sini', 'raksa-btn raksa-btn-primary');
+        if (near) node.append(el('p', `${Math.round(near[1]).toLocaleString('id-ID')} km dari Gunung ${near[0].name}`));
+        check.type = 'button'; check.addEventListener('click', () => inspect(at)); node.append(check);
+        detail.close(); popup([at.lon, at.lat], node);
     }
     function fly(lat, lon, zoom) { shell.showMap(); base.fly(lat, lon, Math.max(map.getZoom(), zoom)); }
+    /** Objek yang diketuk digeser bila tertutup kartu ringkasannya. */
+    function uncover({ lat, lon }) {
+        const { x, y } = map.project([lon, lat]), side = shell.padding(), box = map.getContainer();
+        if (x > box.clientWidth - side.right || y > box.clientHeight - side.bottom) base.fly(lat, lon, map.getZoom());
+    }
     function openGroup(group) {
         const event = group.latest, volcano = state.volcanoes.find(v => v.code === group.volcano_code);
-        if (volcano) { fly(volcano.lat, volcano.lon, 9.5); openVolcano(volcano.code); return; }
+        if (volcano) { openVolcano(volcano.code); fly(volcano.lat, volcano.lon, 9.5); return; }
         if (event.lat === null) { window.location.href = event.url; return; }
-        fly(event.lat, event.lon, 7); openEvent(event);
+        openEvent(event); fly(event.lat, event.lon, 7);
     }
 
     /* ---------- Rapor lokasi ---------- */
@@ -110,7 +107,7 @@ export function startHome(root) {
     async function inspect(place) {
         state.audit?.abort();
         const ctl = state.audit = new AbortController();
-        state.popup?.remove(); markGrid(null);
+        detail.close(); state.popup?.remove(); markGrid(null);
         feedView.hidden = true; reportView.hidden = false; shell.reveal();
         reportView.setAttribute('aria-busy', 'true');
         reportView.replaceChildren(el('p', `Memeriksa ${place.name ?? 'titik ini'} di peta resmi PVMBG…`, 'mt-6'), ...Array.from({ length: 4 }, () => el('div', undefined, 'raksa-skeleton mt-4 h-16')));
@@ -150,9 +147,10 @@ export function startHome(root) {
             if (place.isPicking()) { place.stopPicking(); if (validLocation(at.lat, at.lon)) inspect(at); return; }
             const box = [[event.point.x - 8, event.point.y - 8], [event.point.x + 8, event.point.y + 8]];
             const hit = map.queryRenderedFeatures(box, { layers: ['gunung', 'gerakan-tanah', 'gempa'] })[0];
-            if (hit?.layer.id === 'gunung') openVolcano(hit.properties.code);
-            else if (hit) openEvent(state.events.find(item => item.id === hit.properties.id));
-            else if (validLocation(at.lat, at.lon)) popup(event.lngLat, card('Titik ini', [`${at.lat.toFixed(3)}, ${at.lon.toFixed(3)}`], [['Periksa kerawanan di sini', () => inspect(at)]]));
+            const item = hit && (hit.layer.id === 'gunung' ? state.volcanoes.find(v => v.code === hit.properties.code) : state.events.find(e => e.id === hit.properties.id));
+            if (item) { if (hit.layer.id === 'gunung') openVolcano(item.code); else openEvent(item); uncover(item); }
+            else if (validLocation(at.lat, at.lon)) openPoint(at);
+            else detail.close();
         });
         for (const layer of ['gunung', 'gerakan-tanah', 'gempa']) {
             map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -175,7 +173,7 @@ export function startHome(root) {
     load().then(() => {
         if (link && validLocation(link.lat, link.lon)) { if (link.audit) inspect({ lat: link.lat, lon: link.lon }); else fly(link.lat, link.lon, 9); }
         const volcano = state.volcanoes.find(v => v.code === focus);
-        if (volcano) { fly(volcano.lat, volcano.lon, 9.5); openVolcano(focus); }
+        if (volcano) { openVolcano(focus); fly(volcano.lat, volcano.lon, 9.5); }
     });
     window.setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
 }

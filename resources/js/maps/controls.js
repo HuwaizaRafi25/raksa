@@ -109,7 +109,7 @@ export function mountControls(root, base) {
             if (state.tiga) set3d(true);
             paintKrb();
         },
-        previewWind,
+        previewWind, set3d,
         counts(volcanoes) { for (const node of all('[data-level-count]')) node.textContent = volcanoes.filter(v => (v.activity_level ?? 0) === Number(node.dataset.levelCount)).length; },
     };
 }

@@ -57,6 +57,15 @@
             </section>
             @endif
 
+            <section class="mb-10" aria-labelledby="data">
+                <h2 id="data">Data gunung</h2>
+                @foreach ($facts as $title => $rows)
+                <h3 class="mt-5">{{ $title }}</h3>
+                <dl class="fact-list">@foreach ($rows as $label => $value)<div><dt>{{ $label }}</dt><dd>@if ($label === 'Nomor Smithsonian GVP')<a href="https://volcano.si.edu/volcano.cfm?vn={{ $value }}">{{ $value }}, riwayat letusan</a>@else{{ $value }}@endif</dd></div>@endforeach</dl>
+                @endforeach
+                <p class="raksa-source-label mt-3">Sumber: MAGMA Indonesia (PVMBG) dan BMKG, dari arsip RAKSA. Letusan sebelum arsip dimulai tidak terhitung.</p>
+            </section>
+
             @if ($visual || $climatology || $seismicity)
             <section class="mb-10" aria-labelledby="pos">
                 <h2 id="pos">Pengamatan pos pemantauan</h2>
