@@ -25,7 +25,7 @@ Respons data menyertakan blok `freshness` (`state`: `LIVE`, `DEGRADED`, `EXPIRED
 | GET | `/sitrep/{domain}/{id}?format=json|cap` | Ekspor laporan |
 | POST | `/devices/subscribe` | Daftar titik pantau perangkat (30 per menit) |
 | DELETE | `/devices/{uuid}` | Berhenti berlangganan dan hapus data |
-| GET | `/devices/{uuid}/recent-alerts` | Peringatan 30 menit terakhir |
+| GET | `/devices/{uuid}/recent-alerts` | Peringatan 2 jam terakhir |
 
 ## Token perangkat
 
