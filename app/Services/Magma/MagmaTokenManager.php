@@ -32,6 +32,23 @@ class MagmaTokenManager
         return $record->access_token_encrypted;
     }
 
+    /** Retry-After boleh berupa detik atau tanggal HTTP. Nilai rusak dianggap tidak ada. */
+    private function retryAfterSeconds(?string $value): ?int
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (ctype_digit($value)) {
+            return (int) $value;
+        }
+        try {
+            return max(0, Carbon::parse($value)->getTimestamp() - now()->getTimestamp());
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     /**
      * Melakukan login ke API MAGMA via query string (khusus dipanggil CLI `magma:login`).
      * Dilindungi kunci keras 65 menit untuk mematuhi batas panitia 1x login/jam.
@@ -89,14 +106,14 @@ class MagmaTokenManager
         if (! $response->successful()) {
             // Kredensial yang ditolak belum memakai jatah login: server membolehkan 10 kali gagal per jam,
             // jadi salah ketik cukup ditunggu 6 menit. Saat 429, ikuti Retry-After dari server.
-            $wait = match ($response->status()) {
-                401 => 6 * 60,
-                429 => (int) $response->header('Retry-After') ?: null,
-                default => null,
-            };
-            if ($wait !== null) {
-                UpstreamToken::where('provider', self::PROVIDER)->update(['locked_until' => now()->addSeconds($wait)]);
+            // Ikuti Retry-After dari server. Tanpa header: 401 tunggu 6 menit, status lain 65 menit.
+            // Selain 401, jeda tidak pernah lebih pendek dari 65 menit.
+            $wait = $this->retryAfterSeconds($response->header('Retry-After'))
+                ?? ($response->status() === 401 ? 6 * 60 : 65 * 60);
+            if ($response->status() !== 401) {
+                $wait = max($wait, 65 * 60);
             }
+            UpstreamToken::where('provider', self::PROVIDER)->update(['locked_until' => now()->addSeconds($wait)]);
 
             Log::warning('MAGMA login ditolak oleh server hulu.', [
                 'http_status' => $response->status(),
